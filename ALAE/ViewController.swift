@@ -210,6 +210,11 @@ class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
         // pouvait jamais s'armer, et TOUS les reglages (langue, theme, luminosite,
         // total des dhikr), perdus a chaque redemarrage. Les deux vivent desormais
         // dans UserDefaults, cote natif, et sont injectes AVANT le premier script.
+        // 30/11 : on ecoute iCloud avant de lire la copie.
+        NotificationCenter.default.addObserver(self, selector: #selector(cloudAChange(_:)),
+            name: NSUbiquitousKeyValueStore.didChangeExternallyNotification,
+            object: NSUbiquitousKeyValueStore.default)
+        NSUbiquitousKeyValueStore.default.synchronize()
         contentController.addUserScript(Self.scriptInjection())
 
         let config = WKWebViewConfiguration()
@@ -326,6 +331,28 @@ class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
         hideSplash()
     }
 
+    // 30/11 : copie de la progression dans l'iCloud personnel de l'utilisateur.
+    // « lie » = cette installation a le droit d'ecrire dans la copie.
+    static let cloudKey = "alae.sauvegarde"
+    static let cloudLieKey = "alae.cloud.lie"
+    static func copieCloud() -> String {
+        return NSUbiquitousKeyValueStore.default.string(forKey: cloudKey) ?? ""
+    }
+
+    @objc private func cloudAChange(_ note: Notification) {
+        let raison = note.userInfo?[NSUbiquitousKeyValueStoreChangeReasonKey] as? Int
+        let compteChange = raison == NSUbiquitousKeyValueStoreAccountChange
+        DispatchQueue.main.async { [weak self] in
+            // Autre compte iCloud : on redemande avant d'ecrire.
+            if compteChange { UserDefaults.standard.set(false, forKey: Self.cloudLieKey) }
+            guard let donnees = try? JSONSerialization.data(withJSONObject: [Self.copieCloud()]),
+                  let litteral = String(data: donnees, encoding: .utf8) else { return }
+            self?.webView?.evaluateJavaScript(
+                "window.__alaeCloudArrive && window.__alaeCloudArrive(\(litteral)[0], \(compteChange));",
+                completionHandler: nil)
+        }
+    }
+
     // Valeurs natives injectees avant le premier script de la page.
     // 20/10 : fabrique a chaque chargement — avant, le script etait fige au
     // lancement, donc un rechargement apres plantage recevait l'ANCIEN bootAt
@@ -335,13 +362,16 @@ class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
     static func scriptInjection() -> WKUserScript {
         let bootAt = UserDefaults.standard.double(forKey: bootAtKey)
         let store = UserDefaults.standard.string(forKey: storeKey) ?? "{}"
-        let litteral = (try? JSONSerialization.data(withJSONObject: [store, lireDhikr()]))
-            .flatMap { String(data: $0, encoding: .utf8) } ?? "[\"{}\",\"\"]"
+        let litteral = (try? JSONSerialization.data(withJSONObject: [store, lireDhikr(), copieCloud()]))
+            .flatMap { String(data: $0, encoding: .utf8) } ?? "[\"{}\",\"\",\"\"]"
+        let cloudLie = UserDefaults.standard.bool(forKey: cloudLieKey)
         return WKUserScript(
             source: """
             window.__alaeBootAt = \(Int(bootAt * 1000));
             window.__alaeStore = \(litteral)[0];
             window.__alaeDhikr = \(litteral)[1];
+            window.__alaeCloud = \(litteral)[2];
+            window.__alaeCloudLie = \(cloudLie);
             """,
             injectionTime: .atDocumentStart,
             forMainFrameOnly: true
@@ -537,6 +567,36 @@ class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
         if type == "store" {
             if let data = body["data"] as? String {
                 UserDefaults.standard.set(data, forKey: Self.storeKey)
+            }
+            return
+        }
+
+        // 30/11 : copie iCloud.
+        if type == "cloudLie" {
+            UserDefaults.standard.set(true, forKey: Self.cloudLieKey)
+            return
+        }
+        if type == "cloudSave" {
+            if UserDefaults.standard.bool(forKey: Self.cloudLieKey),
+               let data = body["data"] as? String, !data.isEmpty {
+                NSUbiquitousKeyValueStore.default.set(data, forKey: Self.cloudKey)
+            }
+            return
+        }
+        if type == "cloudRestaurer" {
+            guard let data = body["data"] as? String, !data.isEmpty else { return }
+            UserDefaults.standard.set(true, forKey: Self.cloudLieKey)
+            UserDefaults.standard.set(data, forKey: Self.storeKey)
+            if let dhikr = body["dhikr"] as? String, !dhikr.isEmpty {
+                if let f = Self.dhikrFile { try? dhikr.write(to: f, atomically: true, encoding: .utf8) }
+                UserDefaults.standard.set(dhikr, forKey: Self.dhikrKey)
+            }
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self, let vue = self.webView else { return }
+                let cc = vue.configuration.userContentController
+                cc.removeAllUserScripts()
+                cc.addUserScript(Self.scriptInjection())
+                vue.reload()
             }
             return
         }

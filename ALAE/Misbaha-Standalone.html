@@ -358,6 +358,154 @@ input,textarea{-webkit-user-select:text;user-select:text}
     <div class="bi-sadaqa">صَدَقَ اللَّهُ الْعَظِيمُ</div>
   </div>
 </div>
+<script id="alae-icloud-js">
+/* 30/11 : copie de la progression dans l'iCloud PERSONNEL de l'utilisateur (ALAE).
+   Aucun serveur. Seules les cles ci-dessous sont copiees (ni position, ni caches, ni telechargements).
+   Les donnees de la section protegee ne sont JAMAIS mises dans la copie.
+   Tant que cette installation n'est pas « liee », elle n'ecrit rien : une app vide ne remplace pas une bonne copie. */
+(function(){
+  var CLES=['misbaha.v1','misbaha.quran.v3','misbaha.quran.v4','alae.ramadan','alae.series','alae.series.etat','alae.defis','alae.qa.favs','alae.rappels','alae.a11y'];
+  var MAX=900000; /* limite Apple : 1 Mo */
+  function lire(t,d){ try{ var v=JSON.parse(t); return (v&&typeof v==='object')?v:d; }catch(e){ return d; } }
+  function octets(t){ return new TextEncoder().encode(t).length; }
+  function sansPrive(txt){
+    var o=lire(txt,null); if(!o) return null;
+    if(o.nisa||o.prive){
+      delete o.nisa; delete o.prive; delete o.rappel; delete o.faits;
+      for(var a in (o.annees||{})) delete o.annees[a].jours;
+    }
+    return JSON.stringify(o);
+  }
+  function filtrer(tout){
+    var c={};
+    CLES.forEach(function(k){ if(typeof tout[k]==='string'){ var v=k==='alae.ramadan'?sansPrive(tout[k]):tout[k]; if(v!==null) c[k]=v; } });
+    return c;
+  }
+  function paquet(tout,date){
+    if(typeof tout['misbaha.v1']!=='string') return null;
+    var c=filtrer(tout), p={v:1,date:date||Date.now(),cles:c}, t=JSON.stringify(p);
+    if(octets(t)>MAX){ /* on retire l'historique le plus ancien ; les totaux restent */
+      var m=lire(c['misbaha.v1'],{}), j=Object.keys(m.daily||{}).sort();
+      while(octets(t)>MAX && j.length){ j.splice(0,30).forEach(function(d){ delete m.daily[d]; }); c['misbaha.v1']=JSON.stringify(m); t=JSON.stringify(p); }
+    }
+    return octets(t)>MAX?null:t;
+  }
+  function contenu(p){ /* y a-t-il quelque chose qui vaut la peine ? */
+    if(!p||p.v!==1||!p.cles) return false;
+    var m=lire(p.cles['misbaha.v1'],{});
+    return (m.totalCount||0)>0 || Object.keys(p.cles).some(function(k){ return k!=='misbaha.v1' && k!=='alae.a11y' && k!=='alae.rappels'; });
+  }
+  function maxi(a,b){ var r={},k; for(k in a) r[k]=a[k]; for(k in b) r[k]=Math.max(r[k]||0,b[k]||0); return r; }
+  /* restauration : la copie iCloud sert de base ; aucun compteur ne recule */
+  function fusionner(local,copie){
+    var r={},k; for(k in local) r[k]=local[k];
+    CLES.forEach(function(k){ if(typeof copie[k]==='string') r[k]=copie[k]; });
+    if(local['misbaha.v1'] && copie['misbaha.v1']){
+      var A=lire(local['misbaha.v1'],{}), B=lire(copie['misbaha.v1'],{});
+      B.counts=maxi(B.counts||{},A.counts||{});
+      var d=B.daily||{}, da=A.daily||{};
+      for(var j in da){ if(!d[j]||(da[j].total||0)>(d[j].total||0)) d[j]=da[j]; }
+      B.daily=d; B.totalCount=Math.max(A.totalCount||0,B.totalCount||0);
+      if((A.lastSessionDate||'')>(B.lastSessionDate||'')) B.lastSessionDate=A.lastSessionDate;
+      r['misbaha.v1']=JSON.stringify(B);
+    }
+    if(local['alae.ramadan'] && copie['alae.ramadan']){
+      var L=lire(local['alae.ramadan'],{}), C=lire(copie['alae.ramadan'],{}), o={},q;
+      for(q in L) o[q]=L[q]; for(q in C) o[q]=C[q];
+      o.annees={}; for(q in (L.annees||{})) o.annees[q]=L.annees[q];
+      for(q in (C.annees||{})){
+        var x=o.annees[q]||{}, y=C.annees[q];
+        o.annees[q]={ juz:Math.max(x.juz||0,y.juz||0), jours:Object.assign({},y.jours||{},x.jours||{}) };
+      }
+      if(L.nisa||L.prive){ o.nisa=L.nisa; o.prive=L.prive; o.rappel=L.rappel; o.faits=L.faits; o.annees=Object.assign({},o.annees); for(q in o.annees) o.annees[q].jours=((L.annees||{})[q]||{}).jours||{}; }
+      r['alae.ramadan']=JSON.stringify(o);
+    }
+    return r;
+  }
+  window.alaeCloud={ CLES:CLES, paquet:paquet, filtrer:filtrer, fusionner:fusionner, contenu:contenu };
+
+  var pont=null; try{ if(window.webkit&&window.webkit.messageHandlers) pont=window.webkit.messageHandlers.alae; }catch(e){}
+  if(!pont || typeof window.__alaeCloud!=='string') return; /* hors iPhone : rien */
+  var lie=window.__alaeCloudLie===true, copie=lire(window.__alaeCloud,null), dernier='', fenetre=null;
+  var neufDepart=(function(){ try{ return !localStorage.getItem('misbaha.v1') && !(lire(window.__alaeStore||'{}',{})['misbaha.v1']); }catch(e){ return false; } })();
+  function tout(){ var r={}; for(var i=0;i<localStorage.length;i++){ var c=localStorage.key(i); r[c]=localStorage.getItem(c); } return r; }
+  function lier(){ lie=true; pont.postMessage({type:'cloudLie'}); }
+  function envoyer(){
+    if(fenetre) return;
+    var t=tout(); if(typeof t['misbaha.v1']!=='string') return;
+    if(!lie){
+      if(contenu(copie)){ proposer(); return; }
+      /* aucune copie visible. Installation neuve : elle peut ne pas etre encore arrivee -> on attend. */
+      var marque=null; try{ marque=localStorage.getItem('alae.cloud.neuf'); if(neufDepart&&!marque){ marque=new Date().toDateString(); localStorage.setItem('alae.cloud.neuf',marque); } }catch(e){}
+      if(marque && marque===new Date().toDateString() && (lire(t['misbaha.v1'],{}).totalCount||0)<100) return;
+      lier();
+    }
+    var f=JSON.stringify(filtrer(t)); if(f===dernier) return;
+    var p=paquet(t); if(!p) return;
+    dernier=f; pont.postMessage({type:'cloudSave',data:p});
+  }
+  window.alaeCloudEnvoyer=envoyer;
+  window.__alaeCloudArrive=function(txt,compteChange){
+    copie=lire(txt,null); if(compteChange){ lie=false; dernier=''; }
+    if(!lie && contenu(copie)) proposer();
+  };
+  var T={
+    fr:['Une sauvegarde a été trouvée','Elle vient de votre iCloud.','tasbihs','Restaurer','Garder ce téléphone','Toucher encore : la sauvegarde sera remplacée'],
+    en:['A backup was found','It comes from your iCloud.','tasbihs','Restore','Keep this phone','Tap again: the backup will be replaced'],
+    tur:['Bir yedek bulundu','iCloud hesabınızdan geliyor.','tesbih','Geri yükle','Bu telefondakini koru','Tekrar dokunun: yedek değiştirilecek'],
+    ind:['Cadangan ditemukan','Berasal dari iCloud Anda.','tasbih','Pulihkan','Pertahankan ponsel ini','Ketuk lagi: cadangan akan diganti'],
+    ar:['تم العثور على نسخة احتياطية','من حساب iCloud الخاص بك.','تسبيحة','استعادة','الإبقاء على هذا الهاتف','المس مرة أخرى: ستُستبدل النسخة']
+  };
+  var attenteIntro=false;
+  function introFinie(){ /* __bootDiffere : premier lancement, l'ecran de langue attend un choix */ return window.__bootDiffere===true || window.__bootIntroDone===true || window.__alaeRelance===true || !document.getElementById('boot-intro-css'); }
+  function proposer(){
+    if(fenetre || lie || !contenu(copie)) return;
+    if(!document.body || !introFinie()){
+      if(!attenteIntro){ attenteIntro=true; var n=0, m=setInterval(function(){ if((document.body&&introFinie())||++n>60){ clearInterval(m); attenteIntro=false; if(document.body) montrer(); } },500); }
+      return;
+    }
+    montrer();
+  }
+  function montrer(){
+    if(fenetre || lie || !contenu(copie)) return;
+    var m=lire(copie.cles['misbaha.v1'],{}), ici=lire(localStorage.getItem('misbaha.v1'),{});
+    var lg=m.lang||ici.lang||'fr'; if(!T[lg]) lg='fr';
+    var L=T[lg], loc={fr:'fr-FR',en:'en-GB',tur:'tr-TR',ind:'id-ID',ar:'ar'}[lg], ar=lg==='ar';
+    var police=ar?'Amiri, serif':'"Cormorant Garamond", serif';
+    function el(tag,css,txt){ var e=document.createElement(tag); e.style.cssText=css; if(txt) e.textContent=txt; return e; }
+    var v=el('div','position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,0.82)'); v.id='alae-cloud'; v.dir=ar?'rtl':'ltr';
+    var c=el('div','width:100%;max-width:350px;box-sizing:border-box;padding:26px 20px;border-radius:28px;text-align:center;position:relative;border:2px solid transparent;background:linear-gradient(180deg,#171413,#08080A) padding-box,linear-gradient(150deg,#FFF3CF 0%,#E7BC7E 12%,#8A5E2C 28%,#F8DDA0 44%,#A2713B 60%,#FFEBB8 76%,#936738 89%,#EBC57E 100%) border-box;box-shadow:0 0 16px rgba(235,190,115,0.38),0 24px 60px rgba(0,0,0,0.7)');
+    /* 30/11 : fil d'or — un eclat court lentement sur le contour (immobile si « reduire les animations ») */
+    var css=el('style','','@keyframes alaeFil{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){#alae-fil{animation:none!important}}');
+    var fil=el('div','position:absolute;inset:-2px;border-radius:28px;padding:2px;overflow:hidden;pointer-events:none;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude'); fil.setAttribute('aria-hidden','true');
+    var eclat=el('div','position:absolute;left:50%;top:50%;width:760px;height:760px;margin:-380px 0 0 -380px;background:conic-gradient(from 0deg,rgba(255,248,224,0) 0turn,rgba(255,248,224,0) 0.30turn,rgba(255,236,180,0.55) 0.38turn,#FFFFFF 0.42turn,rgba(255,236,180,0.55) 0.46turn,rgba(255,248,224,0) 0.54turn,rgba(255,248,224,0) 0.80turn,rgba(255,236,180,0.50) 0.89turn,#FFFDF4 0.92turn,rgba(255,236,180,0.50) 0.95turn,rgba(255,248,224,0) 1turn);animation:alaeFil 5s linear infinite'); eclat.id='alae-fil';
+    fil.appendChild(eclat); c.appendChild(css); c.appendChild(fil);
+    c.setAttribute('role','dialog');
+    c.appendChild(el('div','font-family:'+police+';font-size:23px;line-height:1.35;color:#EDC892;font-weight:600',L[0]));
+    c.appendChild(el('div','font-family:'+police+';font-size:17px;color:#F7E4C8;margin-top:8px',L[1]));
+    var date=''; try{ date=new Date(copie.date).toLocaleDateString(loc,{day:'numeric',month:'long',year:'numeric'}); }catch(e){}
+    c.appendChild(el('div','font-family:'+police+';font-size:17px;color:#D6BD9C;margin:14px 0 20px;font-variant-numeric:lining-nums',date+' · '+(m.totalCount||0).toLocaleString(loc)+' '+L[2]));
+    var oui=el('button','display:block;width:100%;min-height:52px;border-radius:26px;border:1px solid rgba(255,244,222,0.65);box-shadow:0 0 18px rgba(240,196,128,0.45),inset 0 1px 1px rgba(255,255,255,0.85),inset 0 -3px 8px rgba(90,52,20,0.35);background:linear-gradient(180deg,rgba(255,255,255,0.34) 0%,rgba(255,255,255,0.10) 38%,rgba(255,255,255,0) 68%,rgba(255,240,215,0.10) 100%),linear-gradient(115deg,rgba(255,255,255,0) 18%,rgba(255,252,242,0.46) 29%,rgba(255,255,255,0) 41%,rgba(255,255,255,0) 76%,rgba(255,250,235,0.26) 85%,rgba(255,255,255,0) 93%),linear-gradient(105deg,#FDEDC3 0%,#E7BC7E 20%,#DCA35A 40%,#A2713B 66%,#936738 76%,#DEB36B 100%);color:#1C130C;font-family:'+police+';font-size:19px;font-weight:700;text-shadow:none;cursor:pointer',L[3]);
+    var non=el('button','display:block;width:100%;min-height:48px;margin-top:12px;padding:8px 14px;border-radius:24px;border:1px solid rgba(182,127,78,0.70);background:transparent;color:#D8B48A;font-family:'+police+';font-size:16px;cursor:pointer',L[4]);
+    oui.setAttribute('data-alae','restaurer'); non.setAttribute('data-alae','garder');
+    var sur=false;
+    oui.onclick=function(){
+      var r=fusionner(tout(),copie.cles);
+      for(var k in r){ if(r[k]!==localStorage.getItem(k)) localStorage.setItem(k,r[k]); }
+      lie=true; v.remove(); fenetre=null;
+      /* l'app iPhone enregistre puis recharge la page avec ces donnees */
+      pont.postMessage({type:'cloudRestaurer', data:JSON.stringify(tout()), dhikr:r['misbaha.v1']||''});
+    };
+    non.onclick=function(){
+      if(!sur){ sur=true; non.textContent=L[5]; return; }
+      v.remove(); fenetre=null; copie=null; lier(); envoyer();
+    };
+    c.appendChild(oui); c.appendChild(non); v.appendChild(c); document.body.appendChild(v); fenetre=v;
+  }
+  if(!lie && contenu(copie)) proposer();
+  setTimeout(envoyer,4000);
+})();
+</script>
 <script id="boot-intro-js">
 /* 04/09 : le mode leger est SUPPRIME. Il n'existe plus qu'une seule version de
    l'app : intro, soie et animations completes, toujours. Les 3 filtres plein
@@ -401,6 +549,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
       var tout={};
       for(var i=0;i<localStorage.length;i++){ var c=localStorage.key(i); tout[c]=localStorage.getItem(c); }
       pont.postMessage({type:'store', data:JSON.stringify(tout)});
+      if(window.alaeCloudEnvoyer) window.alaeCloudEnvoyer(); /* 30/11 : copie iCloud (ALAE) */
     }catch(e){}
   }
   function renvoyer(){
@@ -14871,7 +15020,7 @@ function RamadanScreen({ lang = 'fr' }) {
     window.__alaeAuthNisa = r => {
       if (!attente.current) return;
       attente.current = false;
-      if (r === 'ok') { const o = lire(); o.nisa = true; ecrire(o); setErreur(''); setVue('ouverte'); }
+      if (r === 'ok') { const o = lire(); o.nisa = true; o.prive = true; /* prive : jamais dans la copie iCloud, meme apres desactivation */ ecrire(o); setErreur(''); setVue('ouverte'); }
       else setErreur(r === 'indispo' ? 'indispo' : 'non');
     };
     /* l'app passe en arriere-plan : on reverrouille */
