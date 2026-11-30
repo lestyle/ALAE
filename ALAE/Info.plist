@@ -20,6 +20,10 @@
 	<string></string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Pour protéger votre espace personnel dans ALAE.</string>
 	<key>NSUserNotificationsUsageDescription</key>
 	<string>Pour vous envoyer les rappels d'horaires de prière (adhan).</string>
 	<key>UIApplicationSceneManifest</key>

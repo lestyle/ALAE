@@ -10682,6 +10682,10 @@ function SurahReader({
   const [dir, setDir] = React.useState(1);
   /* 15/11 : tour de page (ALAE) — la page qui part pivote autour de la reliure (droite), reflet d'or, onde de lumiere sur la soie, poussiere d'or. Coupe si « reduire les animations ». */
   const [turn, setTurn] = React.useState(null);
+  /* 30/11 : la page arrivee avec le tour de page ne rejoue pas le fondu quand l'effet se termine (clignotement). */
+  const turnedRef = React.useRef(null);
+  if (turn) turnedRef.current = turn.to;
+  else if (turnedRef.current !== page) turnedRef.current = null;
   const pageBoxRef = React.useRef(null);
   const _calm = () => { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } };
   const [zoom, setZoom] = React.useState(false);
@@ -11166,7 +11170,7 @@ function SurahReader({
       background: '#ffffff',
       border: '1px solid rgba(220,220,220,0.8)',
       boxShadow: zoom ? 'none' : '0 0 0 1px rgba(232,200,140,0.4), 0 18px 52px rgba(0,0,0,0.72)',
-      animation: turn && turn.to === page ? 'none' : loaded && !zoom ? (dir > 0 ? 'mushNext' : 'mushPrev') + ' 0.4s cubic-bezier(.2,.7,.2,1)' : 'none',
+      animation: turnedRef.current === page ? 'none' : loaded && !zoom ? (dir > 0 ? 'mushNext' : 'mushPrev') + ' 0.4s cubic-bezier(.2,.7,.2,1)' : 'none',
       maxWidth: '100%',
       maxHeight: '100%'
     }
@@ -12505,7 +12509,11 @@ function PrayerScreen({
       strokeLinecap: "round",
       strokeLinejoin: "round"
     }))));
-  }))))));
+  })), /* 30/11 : mosquees proches (ALAE) */ React.createElement('button', {
+    onClick: () => window.__alaeGo && window.__alaeGo('mosquees'),
+    'data-alae': 'mosquees',
+    style: { alignSelf: 'center', flexShrink: 0, display: 'flex', width: 'fit-content', alignItems: 'center', gap: 9, margin: '12px auto 0', padding: '8px 22px', borderRadius: 22, cursor: 'pointer', background: 'linear-gradient(180deg, rgba(24,20,17,0.72), rgba(8,8,10,0.82))', border: '1px solid rgba(182,127,78,0.70)', boxShadow: '0 6px 18px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,235,210,0.10)', color: '#E6C9A4', fontFamily: isAr ? 'Amiri, serif' : '"Cormorant Garamond", serif', fontSize: isAr ? 17 : 16, fontWeight: isAr ? 400 : 600, letterSpacing: isAr ? 0 : '0.02em' }
+  }, window.alaeIconeMosquee(20, '#D8B48A', 2.2), React.createElement('span', null, { fr: 'Mosquées proches', en: 'Nearby mosques', tur: 'Yakındaki camiler', ind: 'Masjid terdekat', ar: 'المساجد القريبة' }[lang] || 'Mosquées proches'))))));
 }
 
 // ─── Sun-phase icons (1px gold line set) ──────────────────────────────
@@ -14657,6 +14665,424 @@ function DefisScreen({ lang = 'fr' }) {
         h("button", { onClick: () => setInfo(false), style: { alignSelf: 'center', marginTop: 6, padding: '9px 28px', borderRadius: 20, border: 'none', cursor: 'pointer', background: 'linear-gradient(180deg,' + T.goldLight + ',' + T.gold + ')', color: '#1A1410', fontFamily: ui, fontSize: isAr ? 15 : 13, fontWeight: 600 } }, AIDE.ok))));
 }
 window.DefisScreen = DefisScreen;
+/* 30/11 : espace Ramadan (ALAE) — compte a rebours iftar / fin du sahour, jours jeunes, juz lus. Tout reste sur le telephone. */
+window.alaeHijri = function (d) {
+  try {
+    const o = {};
+    new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { day: 'numeric', month: 'numeric', year: 'numeric' })
+      .formatToParts(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12)).forEach(p => { o[p.type] = parseInt(p.value, 10); });
+    return o.day && o.month && o.year ? { d: o.day, m: o.month, y: o.year } : null;
+  } catch (e) { return null; }
+};
+/* Le Ramadan a afficher : celui en cours, celui qui vient de finir (jusqu'a 30 jours apres, pour completer le suivi), sinon le prochain.
+   decalage : -1, 0 ou +1 jour, selon l'annonce de la mosquee (observation de la lune). */
+window.alaeRamadan = function (maintenant, decalage) {
+  const plus = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  const auj = plus(maintenant, 0);
+  for (let i = -62; i <= 400; i++) {
+    const g = plus(auj, i), h = window.alaeHijri(g);
+    if (!h || h.m !== 9 || h.d !== 1) continue;
+    let longueur = 29;
+    const x = window.alaeHijri(plus(g, 29)); if (x && x.m === 9) longueur = 30;
+    const debut = plus(g, decalage || 0);
+    const ecart = Math.round((auj - debut) / 86400000);
+    if (ecart >= longueur + 30) continue;
+    return { annee: h.y, debut: debut, longueur: longueur, etat: ecart < 0 ? 'avant' : ecart < longueur ? 'pendant' : 'apres', jour: ecart + 1, dans: -ecart };
+  }
+  return null;
+};
+/* Heures du jour : calendrier deja en cache (le meme que l'ecran Prieres), sinon calcul local. */
+window.alaeHeuresDuJour = function (date) {
+  let pos = { lat: 50.8503, lon: 4.3517, city: 'Bruxelles' };
+  try { const p = JSON.parse(localStorage.getItem('alae.prayer.pos') || 'null'); if (p && p.lat && p.lon) pos = p; } catch (e) {}
+  const z = n => String(n).padStart(2, '0'), cle = z(date.getDate()) + '-' + z(date.getMonth() + 1) + '-' + date.getFullYear();
+  let t = null;
+  try {
+    const c = JSON.parse(localStorage.getItem('alae.prayer.calendar') || 'null');
+    if (c && c.jours && Math.abs(c.lat - pos.lat) < 0.25 && Math.abs(c.lon - pos.lon) < 0.25) { const j = c.jours.find(x => x.date === cle); if (j) t = j.timings; }
+  } catch (e) {}
+  if (!t) try { const r = window.alaeHorairesLocaux(date, pos.lat, pos.lon); t = r && (r.timings || (r.data && r.data.timings)) || r; } catch (e) {}
+  const lire = s => { const a = String(s || '').match(/(\d{1,2}):(\d{2})/); return a ? new Date(date.getFullYear(), date.getMonth(), date.getDate(), +a[1], +a[2]) : null; };
+  return { fajr: lire(t && t.Fajr), maghrib: lire(t && t.Maghrib), ville: pos.city || '' };
+};
+/* 30/11 : rappel discret du dimanche 20 h (ALAE) — actif seulement s'il a ete choisi ET qu'il reste des jours. */
+window.alaeRappelRattrapage = function (lang) {
+  try {
+    const pont = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.alae;
+    if (!pont) return;
+    const o = JSON.parse(localStorage.getItem('alae.ramadan') || 'null') || {};
+    const reste = Object.keys(o.annees || {}).reduce((s, a) => s + Object.keys(o.annees[a].jours || {}).filter(n => o.annees[a].jours[n] === 'r').length, 0);
+    const corps = { fr: 'Il vous reste des jours à rattraper.', en: 'You still have days to make up.', tur: 'Kaza etmeniz gereken günler var.', ind: 'Anda masih memiliki hari yang perlu diqadha.', ar: 'بقيت لك أيام للقضاء.' };
+    pont.postMessage({ type: 'rappelRattrapage', enabled: !!o.rappel && reste > 0, titre: 'ALAE', corps: corps[lang] || corps.fr });
+  } catch (e) {}
+};
+/* 30/11 : ecran verrouille (ALAE) — envoie aux widgets les juz et les dates, et pilote le compte a rebours en direct.
+   Rien de la section protegee n'est envoye. */
+window.alaeSyncRamadan = function (lang) {
+  try {
+    const pont = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.alae;
+    if (!pont) return;
+    const o = JSON.parse(localStorage.getItem('alae.ramadan') || 'null') || {};
+    const now = new Date(), ra = window.alaeRamadan(now, o.decalage || 0);
+    if (!ra) return;
+    const z = n => String(n).padStart(2, '0');
+    const juz = ra.etat === 'avant' ? 0 : (((o.annees || {})[ra.annee] || {}).juz || 0);
+    pont.postMessage({ type: 'widgetRamadan', juz: juz, debut: ra.debut.getFullYear() + '-' + z(ra.debut.getMonth() + 1) + '-' + z(ra.debut.getDate()), longueur: ra.longueur, lang: lang || 'fr' });
+    const jour = n => new Date(now.getFullYear(), now.getMonth(), now.getDate() + n);
+    const jeune = d => { const k = Math.round((d - ra.debut) / 86400000) + 1; return k >= 1 && k <= ra.longueur; };
+    const a = window.alaeHeuresDuJour(jour(0)), hier = window.alaeHeuresDuJour(jour(-1)), dem = window.alaeHeuresDuJour(jour(1));
+    let c = null;
+    if (a.fajr && now < a.fajr && jeune(jour(0))) c = { g: 'sahour', debut: hier.maghrib, fin: a.fajr };
+    else if (a.maghrib && a.fajr && now >= a.fajr && now < a.maghrib && jeune(jour(0))) c = { g: 'iftar', debut: a.fajr, fin: a.maghrib };
+    else if (a.maghrib && now >= a.maghrib && jeune(jour(1))) c = { g: 'sahour', debut: a.maghrib, fin: dem.fajr };
+    if (!c || !c.debut || !c.fin || !o.direct) { pont.postMessage({ type: 'directRamadan', enabled: false }); return; }
+    const T = { fr: ['Iftar dans', 'Fin du sahour dans'], en: ['Iftar in', 'Suhoor ends in'], tur: ['İftara kalan', 'Sahur bitimine kalan'], ind: ['Berbuka dalam', 'Sahur berakhir dalam'], ar: ['الإفطار بعد', 'ينتهي السحور بعد'] }[lang] || ['Iftar dans', 'Fin du sahour dans'];
+    const P = lang === 'ar' ? ['المغرب', 'الفجر'] : ['Maghrib', 'Fajr'];
+    const i = c.g === 'iftar' ? 0 : 1;
+    pont.postMessage({ type: 'directRamadan', enabled: true, debut: c.debut.getTime() / 1000, fin: c.fin.getTime() / 1000, titre: T[i], heure: P[i] + ' · ' + z(c.fin.getHours()) + ':' + z(c.fin.getMinutes()) });
+  } catch (e) {}
+};
+function RamadanScreen({ lang = 'fr' }) {
+  /* 30/11 : couleurs voulues par ALAE sur cette page — fond petales noirs choisi par ALAE, texte miel eclairci de blanc, jamais jaune. */
+  const T = { gold: '#B67F4E', goldLight: '#D8B48A', text: '#F7E4C8', textMuted: '#D6BD9C', bg: '#0A0A0B' };
+  const isAr = lang === 'ar';
+  const h = React.createElement;
+  const [, setTick] = React.useState(0);
+  const [vue, setVue] = React.useState('page');
+  const [erreur, setErreur] = React.useState('');
+  const [confirme, setConfirme] = React.useState(false);
+  React.useEffect(() => {
+    const id = setInterval(() => setTick(n => n + 1), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const lire = () => { try { return JSON.parse(localStorage.getItem('alae.ramadan') || 'null') || {}; } catch (e) { return {}; } };
+  const data = lire();
+  const ecrire = o => { try { localStorage.setItem('alae.ramadan', JSON.stringify(o)); } catch (e) {} window.alaeSyncRamadan(lang); setTick(n => n + 1); };
+  React.useEffect(() => { window.alaeSyncRamadan(lang); }, [lang]);
+  const vib = () => { try { window.AlaeHaptic && window.AlaeHaptic('soft'); } catch (e) {} };
+  const L = {
+    fr: { iftar: 'Iftar dans', sahour: 'Fin du sahour dans', finSahour: 'Fin du sahour', hIftar: 'Iftar', demain: 'demain', dans: 'Ramadan dans', jours: 'jours', jourUn: 'jour', vers: 'Prévu le', jour: 'Jour', jeunes: 'Jours jeûnés', fait: 'jeûnés', rattraper: 'à rattraper', noter: "Noter aujourd'hui", note: "Aujourd'hui est noté ✓", aide: 'Touchez un jour : jeûné → à rattraper → vide', ouvre: "Le suivi s'ouvrira au premier jour du Ramadan.", coran: 'Lecture du Coran', juz: 'juz lus sur 30', ouvrir: 'Ouvrir mon Coran', debut: 'Début du Ramadan', debutAide: "Selon l'annonce de votre mosquée", prevu: 'Prévu', info: 'Heures calculées (méthode Ligue islamique mondiale). Vérifiez avec votre mosquée.', fini: 'Ramadan terminé' },
+    en: { iftar: 'Iftar in', sahour: 'Suhoor ends in', finSahour: 'Suhoor ends', hIftar: 'Iftar', demain: 'tomorrow', dans: 'Ramadan in', jours: 'days', jourUn: 'day', vers: 'Expected on', jour: 'Day', jeunes: 'Days fasted', fait: 'fasted', rattraper: 'to make up', noter: 'Log today', note: 'Today is logged ✓', aide: 'Tap a day: fasted → to make up → empty', ouvre: 'Tracking opens on the first day of Ramadan.', coran: "Qur'an reading", juz: 'juz read out of 30', ouvrir: "Open my Qur'an", debut: 'Start of Ramadan', debutAide: "As announced by your mosque", prevu: 'Expected', info: 'Calculated times (Muslim World League method). Please check with your mosque.', fini: 'Ramadan is over' },
+    tur: { iftar: 'İftara kalan', sahour: 'Sahur bitimine kalan', finSahour: 'Sahur bitişi', hIftar: 'İftar', demain: 'yarın', dans: "Ramazan'a", jours: 'gün', jourUn: 'gün', vers: 'Beklenen tarih', jour: 'Gün', jeunes: 'Oruç günleri', fait: 'tutuldu', rattraper: 'kaza edilecek', noter: 'Bugünü işaretle', note: 'Bugün işaretlendi ✓', aide: 'Güne dokunun: tutuldu → kaza → boş', ouvre: "Takip, Ramazan'ın ilk günü açılır.", coran: "Kur'an okuma", juz: '/ 30 cüz okundu', ouvrir: "Kur'an'ımı aç", debut: 'Ramazan başlangıcı', debutAide: 'Caminizin duyurusuna göre', prevu: 'Beklenen', info: 'Hesaplanan vakitler (Dünya İslam Birliği yöntemi). Caminizden doğrulayın.', fini: 'Ramazan sona erdi' },
+    ind: { iftar: 'Berbuka dalam', sahour: 'Sahur berakhir dalam', finSahour: 'Akhir sahur', hIftar: 'Berbuka', demain: 'besok', dans: 'Ramadan dalam', jours: 'hari', jourUn: 'hari', vers: 'Diperkirakan', jour: 'Hari', jeunes: 'Hari puasa', fait: 'puasa', rattraper: 'diqadha', noter: 'Catat hari ini', note: 'Hari ini tercatat ✓', aide: 'Ketuk hari: puasa → qadha → kosong', ouvre: 'Catatan terbuka pada hari pertama Ramadan.', coran: "Bacaan Al-Qur'an", juz: 'juz dibaca dari 30', ouvrir: "Buka Al-Qur'anku", debut: 'Awal Ramadan', debutAide: 'Sesuai pengumuman masjid Anda', prevu: 'Perkiraan', info: 'Waktu hasil perhitungan (metode Liga Muslim Dunia). Cocokkan dengan masjid Anda.', fini: 'Ramadan telah usai' },
+    ar: { iftar: 'الإفطار بعد', sahour: 'ينتهي السحور بعد', finSahour: 'نهاية السحور', hIftar: 'الإفطار', demain: 'غدًا', dans: 'رمضان بعد', jours: 'يومًا', jourUn: 'يوم', vers: 'المتوقع', jour: 'اليوم', jeunes: 'أيام الصيام', fait: 'صيام', rattraper: 'للقضاء', noter: 'سجّل اليوم', note: 'تم تسجيل اليوم ✓', aide: 'المس اليوم: صيام ← قضاء ← فارغ', ouvre: 'يُفتح التسجيل في أول يوم من رمضان.', coran: 'قراءة القرآن', juz: 'جزءًا من ٣٠', ouvrir: 'افتح مصحفي', debut: 'بداية رمضان', debutAide: 'حسب إعلان مسجدك', prevu: 'المتوقع', info: 'أوقات محسوبة (طريقة رابطة العالم الإسلامي). تحقق منها مع مسجدك.', fini: 'انتهى رمضان' }
+  }[lang] || {};
+  const ui = isAr ? 'Amiri, serif' : '-apple-system, sans-serif';
+  const num = '"Cormorant Garamond",serif';
+  const maintenant = new Date();
+  const decalage = data.decalage || 0;
+  const ra = React.useMemo(() => window.alaeRamadan(new Date(), decalage), [decalage, maintenant.toDateString()]);
+  const auj = window.alaeHeuresDuJour(maintenant);
+  const lendemain = window.alaeHeuresDuJour(new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate() + 1));
+  /* avant Fajr : fin du sahour ; entre Fajr et Maghrib : iftar ; ensuite : sahour de demain */
+  let cible = null, titreCible = '';
+  if (auj.fajr && maintenant < auj.fajr) { cible = auj.fajr; titreCible = L.sahour; }
+  else if (auj.maghrib && maintenant < auj.maghrib) { cible = auj.maghrib; titreCible = L.iftar; }
+  else if (lendemain.fajr) { cible = lendemain.fajr; titreCible = L.sahour; }
+  const z = n => String(n).padStart(2, '0');
+  const reste = cible ? Math.max(0, Math.floor((cible - maintenant) / 1000)) : 0;
+  const rebours = z(Math.floor(reste / 3600)) + ':' + z(Math.floor(reste % 3600 / 60)) + ':' + z(reste % 60);
+  const hm = d => d ? z(d.getHours()) + ':' + z(d.getMinutes()) : '--:--';
+  const sahourDemain = auj.fajr && maintenant >= auj.fajr;
+  const iftarDemain = auj.maghrib && maintenant >= auj.maghrib;
+  const an = ra ? String(ra.annee) : '0';
+  const suivi = (data.annees || {})[an] || { jours: {}, juz: 0 };
+  const sauver = s => { const o = lire(); o.annees = o.annees || {}; o.annees[an] = s; ecrire(o); };
+  const ouvert = ra && ra.etat !== 'avant';
+  const dernier = ra ? (ra.etat === 'pendant' ? ra.jour : 30) : 0;
+  /* 30/11 : jours a rattraper (ALAE) — toutes les annees confondues, sans jamais demander de raison.
+     'r' = a rattraper, 'k' = rattrape. */
+  const toutes = data.annees || {};
+  const dettes = [];
+  Object.keys(toutes).sort().forEach(a => Object.keys(toutes[a].jours || {}).map(Number).sort((x, y) => x - y).forEach(n => { if (toutes[a].jours[n] === 'r') dettes.push([a, n]); }));
+  /* le Ramadan en cours ne peut pas encore se rattraper */
+  const aFaire = dettes.filter(x => !(ra && ra.etat === 'pendant' && x[0] === an));
+  const faits = (data.faits || []).filter(f => toutes[f.a] && (toutes[f.a].jours || {})[f.n] === 'k');
+  const dernierFait = faits[faits.length - 1];
+  const cleJour = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  const faitAuj = !!(dernierFait && dernierFait.le === cleJour(maintenant));
+  const rattraperUn = () => {
+    if (!aFaire.length) return;
+    const o = lire(), a = aFaire[0][0], n = aFaire[0][1];
+    o.annees[a].jours[n] = 'k';
+    o.faits = (o.faits || []).filter(f => !(f.a === a && f.n === n)).concat([{ a: a, n: n, le: cleJour(new Date()) }]);
+    ecrire(o); window.alaeRappelRattrapage(lang); vib();
+  };
+  const annulerUn = () => {
+    if (!dernierFait) return;
+    const o = lire();
+    o.annees[dernierFait.a].jours[dernierFait.n] = 'r';
+    o.faits = (o.faits || []).filter(f => !(f.a === dernierFait.a && f.n === dernierFait.n));
+    ecrire(o); window.alaeRappelRattrapage(lang); vib();
+  };
+  const basculerRappel = () => { const o = lire(); o.rappel = !o.rappel; ecrire(o); window.alaeRappelRattrapage(lang); vib(); };
+  const basculer = n => {
+    if (!ouvert || n > dernier) return;
+    const j = Object.assign({}, suivi.jours);
+    if (!j[n]) j[n] = 'j'; else if (j[n] === 'j') j[n] = 'r'; else if (j[n] === 'k') j[n] = 'r'; else delete j[n];
+    sauver({ jours: j, juz: suivi.juz || 0 }); window.alaeRappelRattrapage(lang); vib();
+  };
+  const noterAuj = () => { if (!ra || ra.etat !== 'pendant' || suivi.jours[ra.jour] === 'j') return; const j = Object.assign({}, suivi.jours); j[ra.jour] = 'j'; sauver({ jours: j, juz: suivi.juz || 0 }); window.alaeRappelRattrapage(lang); vib(); };
+  const juz = n => { sauver({ jours: suivi.jours || {}, juz: Math.max(0, Math.min(30, (suivi.juz || 0) + n)) }); vib(); };
+  const valeurs = Object.keys(suivi.jours || {}).map(k => suivi.jours[k]);
+  const nbJ = valeurs.filter(v => v === 'j').length, nbR = valeurs.filter(v => v === 'r').length, nbK = valeurs.filter(v => v === 'k').length;
+  const R = {
+    fr: { titre: 'À rattraper', reste: 'Il vous reste', un: 'jour', n: 'jours', bouton: "J'ai rattrapé 1 jour", annuler: 'Annuler le dernier', fini: 'Tout est rattrapé ✓', apres: 'Vous pourrez les rattraper après le Ramadan.', rappel: 'Rappel le dimanche à 20 h', oui: 'Activé', non: 'Désactivé', aide: "Notification discrète, sans raison indiquée. Autorisez les notifications d'ALAE dans les réglages de l'iPhone.", fait: 'rattrapés' },
+    en: { titre: 'To make up', reste: 'You have', un: 'day left', n: 'days left', bouton: 'I made up 1 day', annuler: 'Undo the last one', fini: 'All made up ✓', apres: 'You can make them up after Ramadan.', rappel: 'Reminder on Sunday at 8 pm', oui: 'On', non: 'Off', aide: 'Discreet notification, with no reason shown. Allow ALAE notifications in your iPhone settings.', fait: 'made up' },
+    tur: { titre: 'Kaza orucu', reste: 'Kalan', un: 'gün', n: 'gün', bouton: '1 gün kaza ettim', annuler: 'Sonuncuyu geri al', fini: 'Hepsi kaza edildi ✓', apres: "Ramazan'dan sonra kaza edebilirsiniz.", rappel: 'Pazar 20.00 hatırlatması', oui: 'Açık', non: 'Kapalı', aide: "Sebep belirtmeyen gizli bildirim. iPhone ayarlarından ALAE bildirimlerine izin verin.", fait: 'kaza edildi' },
+    ind: { titre: 'Utang puasa', reste: 'Tersisa', un: 'hari', n: 'hari', bouton: 'Saya sudah qadha 1 hari', annuler: 'Batalkan yang terakhir', fini: 'Semua sudah diqadha ✓', apres: 'Dapat diqadha setelah Ramadan.', rappel: 'Pengingat Minggu pukul 20.00', oui: 'Aktif', non: 'Nonaktif', aide: 'Notifikasi tersamar, tanpa menyebut alasan. Izinkan notifikasi ALAE di pengaturan iPhone.', fait: 'sudah diqadha' },
+    ar: { titre: 'أيام القضاء', reste: 'بقي لك', un: 'يوم', n: 'أيام', bouton: 'قضيت يومًا', annuler: 'تراجع عن الأخير', fini: 'تم قضاء كل الأيام ✓', apres: 'يمكنك قضاؤها بعد رمضان.', rappel: 'تذكير يوم الأحد الساعة 20:00', oui: 'مُفعّل', non: 'متوقف', aide: 'إشعار لا يذكر أي سبب. اسمح بإشعارات آلاء من إعدادات الهاتف.', fait: 'مقضية' }
+  }[lang] || {};
+  const V = {
+    fr: { titre: 'Écran verrouillé', direct: 'Compte à rebours en direct', aide: 'Pendant le Ramadan. Il se lance quand vous ouvrez ALAE et reste actif environ 8 h au maximum.', widgets: "Petits widgets : appui long sur l'écran verrouillé → Personnaliser → ajoutez ceux d'ALAE." },
+    en: { titre: 'Lock screen', direct: 'Live countdown', aide: 'During Ramadan. It starts when you open ALAE and stays active for about 8 hours at most.', widgets: 'Small widgets: long-press the lock screen → Customize → add the ALAE ones.' },
+    tur: { titre: 'Kilit ekranı', direct: 'Canlı geri sayım', aide: "Ramazan boyunca. ALAE'yi açtığınızda başlar, en fazla yaklaşık 8 saat etkin kalır.", widgets: "Küçük araçlar: kilit ekranına uzun basın → Özelleştir → ALAE'ninkileri ekleyin." },
+    ind: { titre: 'Layar kunci', direct: 'Hitung mundur langsung', aide: 'Selama Ramadan. Dimulai saat Anda membuka ALAE dan aktif paling lama sekitar 8 jam.', widgets: 'Widget kecil: tekan lama layar kunci → Sesuaikan → tambahkan widget ALAE.' },
+    ar: { titre: 'شاشة القفل', direct: 'العد التنازلي المباشر', aide: 'خلال رمضان. يبدأ عند فتح آلاء ويبقى نشطًا حوالي ٨ ساعات كحد أقصى.', widgets: 'الأدوات الصغيرة: اضغط مطولًا على شاشة القفل ← تخصيص ← أضف أدوات آلاء.' }
+  }[lang] || {};
+  const locale = { ar: 'ar-u-nu-latn', fr: 'fr-FR', tur: 'tr-TR', ind: 'id-ID' }[lang] || 'en-GB';
+  const MOIS_AR = 'رَمَضَان';
+  const carte = (enfants, style) => h('div', { style: Object.assign({ flexShrink: 0, borderRadius: 20, padding: '14px 14px', background: 'linear-gradient(180deg, rgba(14,14,16,0.52), rgba(8,8,10,0.66))', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', border: '0.5px solid rgba(216,180,138,0.26)', boxShadow: '0 12px 30px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.07)', display: 'flex', flexDirection: 'column', gap: 10, textAlign: 'center' }, style || {}) }, ...enfants);
+  const sousTitre = t => h('div', { style: { fontFamily: ui, fontSize: isAr ? 18 : 12, fontWeight: 600, letterSpacing: isAr ? 0 : '0.12em', textTransform: 'uppercase', color: '#EDC892' } }, t);
+  const petit = (t, s) => h('div', { style: Object.assign({ fontFamily: ui, fontSize: isAr ? 15 : 11.5, lineHeight: 1.5, color: T.textMuted }, s || {}) }, t);
+  const heure = (titre, val, dem) => carte([
+    petit(titre + (dem ? ' · ' + L.demain : '')),
+    h('div', { style: { fontFamily: num, fontSize: 30, fontVariantNumeric: 'lining-nums', lineHeight: 1, color: T.text, direction: 'ltr' } }, val)
+  ], { flex: 1, gap: 6, padding: '12px 8px' });
+  const pilule = (lib, onClick, plein, off) => h('button', { onClick, disabled: !!off, style: { alignSelf: 'center', padding: '9px 22px', borderRadius: 20, cursor: 'pointer', fontFamily: ui, fontSize: isAr ? 16 : 13, fontWeight: 600, border: plein ? 'none' : '1px solid rgba(182,127,78,0.75)', background: plein ? 'linear-gradient(180deg,' + T.goldLight + ',' + T.gold + ')' : 'rgba(24,24,27,0.6)', color: plein ? '#1C130C' : T.goldLight, opacity: off ? 0.65 : 1 } }, lib);
+  const rond = (lib, onClick, aria) => h('button', { onClick, 'aria-label': aria, style: { width: 40, height: 40, borderRadius: 20, padding: 0, cursor: 'pointer', border: '1px solid rgba(182,127,78,0.75)', background: 'rgba(24,24,27,0.6)', color: T.goldLight, fontFamily: num, fontSize: 24, lineHeight: 1 } }, lib);
+  let statut = '';
+  if (ra && ra.etat === 'pendant') statut = L.jour + ' ' + ra.jour + ' · ' + ra.annee;
+  else if (ra && ra.etat === 'apres') statut = L.fini + ' · ' + ra.annee;
+  else if (ra) statut = L.vers + ' ' + ra.debut.toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
+  /* 30/11 : section protegee « Moudhakkirat an-Nisa » (idee de l'epouse d'ALAE). Une fois activee, le detail des jours
+     n'apparait QUE derriere Face ID (ou le code de l'iPhone). Aucune raison n'est demandee ni enregistree. */
+  const NOM_NISA = 'مُذَكِّرَةُ النِّسَاء';
+  const N = {
+    fr: { espace: 'Espace personnel protégé', entrer: 'Ouvrir', protege: 'Section protégée', qui: "Elle s'ouvre avec Face ID ou le code de l'iPhone.", face: 'Ouvrir avec Face ID', active: 'En l\u2019activant, le suivi des jours jeûnés et à rattraper sera visible uniquement ici.', non: "L'ouverture n'a pas été confirmée.", indispo: "Activez un code ou Face ID dans les réglages de l'iPhone.", titre: 'Jours non jeûnés', touche: 'Touchez les jours où vous avez mangé.', nb: 'jours non jeûnés', nb1: 'jour non jeûné', fermer: 'Fermer et verrouiller', desactiver: 'Désactiver la section', confirmer: 'Confirmer : le suivi sera visible sur la page Ramadan', raison: 'Ouvrir votre espace personnel' },
+    en: { espace: 'Protected personal space', entrer: 'Open', protege: 'Protected section', qui: 'It opens with Face ID or your iPhone passcode.', face: 'Open with Face ID', active: 'Once enabled, your fasting and make-up tracking will only be visible here.', non: 'Unlocking was not confirmed.', indispo: 'Set up a passcode or Face ID in your iPhone settings.', titre: 'Days not fasted', touche: 'Tap the days you ate.', nb: 'days not fasted', nb1: 'day not fasted', fermer: 'Close and lock', desactiver: 'Disable this section', confirmer: 'Confirm: tracking will show on the Ramadan page', raison: 'Open your personal space' },
+    tur: { espace: 'Korumalı kişisel alan', entrer: 'Aç', protege: 'Korumalı bölüm', qui: 'Face ID veya iPhone parolasıyla açılır.', face: 'Face ID ile aç', active: 'Etkinleştirince oruç ve kaza takibi yalnızca burada görünür.', non: 'Kilit açma onaylanmadı.', indispo: 'iPhone ayarlarından parola veya Face ID ayarlayın.', titre: 'Oruç tutulmayan günler', touche: 'Yemek yediğiniz günlere dokunun.', nb: 'gün oruç tutulmadı', nb1: 'gün oruç tutulmadı', fermer: 'Kapat ve kilitle', desactiver: 'Bölümü kapat', confirmer: 'Onayla: takip Ramazan sayfasında görünür', raison: 'Kişisel alanınızı açın' },
+    ind: { espace: 'Ruang pribadi terlindungi', entrer: 'Buka', protege: 'Bagian terlindungi', qui: 'Dibuka dengan Face ID atau kode sandi iPhone.', face: 'Buka dengan Face ID', active: 'Setelah diaktifkan, catatan puasa dan qadha hanya terlihat di sini.', non: 'Pembukaan tidak dikonfirmasi.', indispo: 'Aktifkan kode sandi atau Face ID di pengaturan iPhone.', titre: 'Hari tidak berpuasa', touche: 'Ketuk hari saat Anda makan.', nb: 'hari tidak berpuasa', nb1: 'hari tidak berpuasa', fermer: 'Tutup dan kunci', desactiver: 'Nonaktifkan bagian ini', confirmer: 'Konfirmasi: catatan tampil di halaman Ramadan', raison: 'Buka ruang pribadi Anda' },
+    ar: { espace: 'مساحة شخصية محمية', entrer: 'فتح', protege: 'قسم محمي', qui: 'يُفتح ببصمة الوجه أو رمز الهاتف.', face: 'فتح ببصمة الوجه', active: 'عند تفعيله، لن يظهر سجل الصيام والقضاء إلا هنا.', non: 'لم يتم تأكيد الفتح.', indispo: 'فعّل رمز القفل أو Face ID من إعدادات الهاتف.', titre: 'أيام الإفطار', touche: 'المسي الأيام التي أفطرتِ فيها.', nb: 'أيام إفطار', nb1: 'يوم إفطار', fermer: 'إغلاق وقفل', desactiver: 'إلغاء تفعيل القسم', confirmer: 'تأكيد: سيظهر السجل في صفحة رمضان', raison: 'افتحي مساحتك الشخصية' }
+  }[lang] || {};
+  const attente = React.useRef(false);
+  const pontNatif = () => window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.alae;
+  React.useEffect(() => {
+    window.__alaeAuthNisa = r => {
+      if (!attente.current) return;
+      attente.current = false;
+      if (r === 'ok') { const o = lire(); o.nisa = true; ecrire(o); setErreur(''); setVue('ouverte'); }
+      else setErreur(r === 'indispo' ? 'indispo' : 'non');
+    };
+    /* l'app passe en arriere-plan : on reverrouille */
+    const cache = () => { if (document.hidden) setVue(v => v === 'ouverte' ? 'verrou' : v); };
+    document.addEventListener('visibilitychange', cache);
+    return () => { document.removeEventListener('visibilitychange', cache); attente.current = false; delete window.__alaeAuthNisa; };
+  }, []);
+  React.useEffect(() => {
+    setConfirme(false);
+    const dire = o => { try { const p = pontNatif(); if (p) p.postMessage({ type: 'nisaEtat', ouverte: o }); } catch (e) {} };
+    dire(vue === 'ouverte');
+    return () => { if (vue === 'ouverte') dire(false); };
+  }, [vue]);
+  /* jamais d'ouverture sans reponse de l'iPhone */
+  const demanderFaceID = () => {
+    const p = pontNatif();
+    if (!p) { setErreur('indispo'); return; }
+    attente.current = true; setErreur('');
+    p.postMessage({ type: 'authNisa', raison: N.raison });
+  };
+  const noterNisa = n => {
+    if (!ouvert || n > dernier) return;
+    const j = Object.assign({}, suivi.jours);
+    if (j[n] === 'r') delete j[n]; else j[n] = 'r';
+    sauver({ jours: j, juz: suivi.juz || 0 }); window.alaeRappelRattrapage(lang); vib();
+  };
+  const desactiver = () => {
+    if (!confirme) { setConfirme(true); return; }
+    const o = lire(); delete o.nisa; ecrire(o); setVue('page');
+  };
+  const carteDette = (dettes.length > 0 || faitAuj) && carte([
+        sousTitre(R.titre),
+        dettes.length > 0 ? h('div', { style: { fontFamily: ui, fontSize: isAr ? 19 : 15, color: T.text } }, R.reste + ' ', h('span', { style: { fontFamily: num, fontSize: 30, fontVariantNumeric: 'lining-nums', color: '#EDC892', padding: '0 3px' } }, dettes.length), ' ' + (dettes.length > 1 ? R.n : R.un))
+          : h('div', { style: { fontFamily: ui, fontSize: isAr ? 19 : 15, color: T.goldLight } }, R.fini),
+        aFaire.length > 0 && pilule(R.bouton, rattraperUn, true),
+        dettes.length > 0 && !aFaire.length && petit(R.apres),
+        dernierFait && h('button', { onClick: annulerUn, style: { alignSelf: 'center', background: 'none', border: 'none', padding: '4px 10px', cursor: 'pointer', fontFamily: ui, fontSize: isAr ? 15 : 12, textDecoration: 'underline', color: T.textMuted } }, R.annuler),
+        dettes.length > 0 && h('div', { style: { borderTop: '0.5px solid rgba(216,180,138,0.18)', paddingTop: 10, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, textAlign: isAr ? 'right' : 'left' } },
+          h('span', { style: { fontFamily: ui, fontSize: isAr ? 16 : 13, color: T.text } }, R.rappel),
+          h('button', { onClick: basculerRappel, role: 'switch', 'aria-checked': !!data.rappel, 'aria-label': R.rappel, style: { flexShrink: 0, minWidth: 92, padding: '7px 12px', borderRadius: 18, cursor: 'pointer', fontFamily: ui, fontSize: isAr ? 15 : 12, fontWeight: 600, border: data.rappel ? 'none' : '1px solid rgba(182,127,78,0.75)', background: data.rappel ? 'linear-gradient(180deg,' + T.goldLight + ',' + T.gold + ')' : 'rgba(24,24,27,0.6)', color: data.rappel ? '#1C130C' : T.textMuted } }, data.rappel ? R.oui : R.non)),
+        dettes.length > 0 && data.rappel && petit(R.aide)
+      ]);
+  const carteGrille = carte([
+        sousTitre(L.jeunes),
+        h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 8, opacity: ouvert ? 1 : 0.45 } },
+          Array.from({ length: 30 }, (_, i) => {
+            const n = i + 1, v = suivi.jours[n], cejour = ra && ra.etat === 'pendant' && ra.jour === n;
+            return h('button', { key: n, onClick: () => basculer(n), 'aria-label': L.jour + ' ' + n + (v === 'j' ? ' ' + L.fait : v === 'r' ? ' ' + L.rattraper : v === 'k' ? ' ' + R.fait : ''), style: { height: 36, borderRadius: 10, padding: 0, cursor: ouvert && n <= dernier ? 'pointer' : 'default', fontFamily: num, fontSize: 17, fontVariantNumeric: 'lining-nums', border: cejour ? '1.5px solid ' + T.goldLight : v === 'k' ? '1.5px solid ' + T.gold : v === 'r' ? '1px dashed rgba(232,160,110,0.9)' : '0.5px solid rgba(216,180,138,0.20)', background: v === 'j' ? 'linear-gradient(180deg,' + T.goldLight + ',' + T.gold + ')' : v === 'r' ? 'rgba(170,80,40,0.30)' : 'rgba(255,255,255,0.035)', color: v === 'j' ? '#1C130C' : T.text, fontWeight: v === 'j' ? 700 : 500, opacity: ouvert && n > dernier ? 0.4 : 1 } }, v === 'k' ? n + ' ✓' : n);
+          })),
+        ouvert ? petit(nbJ + ' ' + L.fait + ' · ' + nbR + ' ' + L.rattraper + (nbK ? ' · ' + nbK + ' ' + R.fait : ''), { color: T.text }) : petit(L.ouvre),
+        ra && ra.etat === 'pendant' && pilule(suivi.jours[ra.jour] === 'j' ? L.note : L.noter, noterAuj, true, suivi.jours[ra.jour] === 'j'),
+        ouvert && petit(L.aide)
+      ]);
+  const cadre = (titre, enfants) => h('div', { style: { position: 'absolute', inset: 0, background: T.bg, overflow: 'hidden', direction: isAr ? 'rtl' : 'ltr' } },
+    h(window.SilkBg, { vue: 'sibha' }), /* 30/11 : fond du theme actif (ALAE) */
+    h('div', { style: { position: 'absolute', top: 84, left: 60, right: 60, textAlign: 'center', zIndex: 3, fontFamily: 'Amiri, serif', fontSize: 28, fontWeight: 700, color: '#EDC892', textShadow: '0 0 12px rgba(182,127,78,0.35)', direction: 'rtl' } }, titre),
+    h('div', { style: { position: 'absolute', top: 142, left: 14, right: 14, bottom: 24, overflowY: 'auto', WebkitOverflowScrolling: 'touch', zIndex: 2, display: 'flex', flexDirection: 'column', gap: 12, paddingBottom: 20 } }, ...enfants));
+  const lien = (t, f) => h('button', { onClick: f, style: { flexShrink: 0, alignSelf: 'center', background: 'none', border: 'none', padding: '6px 10px', cursor: 'pointer', fontFamily: ui, fontSize: isAr ? 15 : 12, textDecoration: 'underline', color: T.textMuted, textShadow: '0 1px 4px #000' } }, t);
+  if (vue === 'verrou') return cadre(NOM_NISA, [
+    carte([
+      h('svg', { width: 52, height: 52, viewBox: '0 0 24 24', fill: 'none', stroke: '#EDC892', strokeWidth: 1.25, strokeLinecap: 'round', style: { alignSelf: 'center', flexShrink: 0 }, 'aria-hidden': 'true' },
+        h('rect', { x: 5, y: 10.5, width: 14, height: 10, rx: 2.5 }), h('path', { d: 'M8 10.5V7.5a4 4 0 018 0v3' }), h('circle', { cx: 12, cy: 15.3, r: 1.2 })),
+      sousTitre(N.protege),
+      petit(N.qui),
+      !data.nisa && petit(N.active, { color: T.text }),
+      pilule(N.face, demanderFaceID, true),
+      erreur && petit(erreur === 'indispo' ? N.indispo : N.non, { color: '#E9A27E' })
+    ], { marginTop: 80, padding: '30px 22px', gap: 14 })
+  ]);
+  if (vue === 'ouverte') {
+    const manges = Object.keys(suivi.jours || {}).filter(k => suivi.jours[k] === 'r' || suivi.jours[k] === 'k').length;
+    return cadre(NOM_NISA, [
+      petit(statut, { textAlign: 'center', color: T.text, fontSize: isAr ? 16 : 12.5, textShadow: '0 1px 4px rgba(0,0,0,0.8)' }),
+      carte([
+        sousTitre(N.titre),
+        ouvert && petit(N.touche),
+        h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 8, opacity: ouvert ? 1 : 0.45 } },
+          Array.from({ length: 30 }, (_, i) => {
+            const n = i + 1, v = suivi.jours[n], cejour = ra && ra.etat === 'pendant' && ra.jour === n, mange = v === 'r';
+            return h('button', { key: n, onClick: () => noterNisa(n), 'aria-label': L.jour + ' ' + n, 'aria-pressed': mange || v === 'k', style: { height: 36, borderRadius: 10, padding: 0, cursor: ouvert && n <= dernier ? 'pointer' : 'default', fontFamily: num, fontSize: 17, fontVariantNumeric: 'lining-nums', border: cejour || v === 'k' ? '1.5px solid ' + (v === 'k' ? T.gold : T.goldLight) : '0.5px solid rgba(216,180,138,0.20)', background: mange ? 'linear-gradient(180deg,' + T.goldLight + ',' + T.gold + ')' : 'rgba(255,255,255,0.035)', color: mange ? '#1C130C' : T.text, fontWeight: mange ? 700 : 500, opacity: ouvert && n > dernier ? 0.4 : 1 } }, v === 'k' ? n + ' ✓' : n);
+          })),
+        ouvert ? petit(manges + ' ' + (manges > 1 ? N.nb : N.nb1), { color: T.text }) : petit(L.ouvre)
+      ]),
+      carteDette,
+      h('div', { style: { display: 'flex', justifyContent: 'center', flexShrink: 0 } }, pilule(N.fermer, () => setVue('page'), false)),
+      lien(confirme ? N.confirmer : N.desactiver, desactiver)
+    ]);
+  }
+  return h('div', { style: { position: 'absolute', inset: 0, background: T.bg, overflow: 'hidden', direction: isAr ? 'rtl' : 'ltr' } },
+    h(window.SilkBg, { vue: 'sibha' }), /* 30/11 : fond du theme actif (ALAE) */
+    h('div', { style: { position: 'absolute', top: 84, left: 60, right: 60, textAlign: 'center', zIndex: 3, fontFamily: 'Amiri, serif', fontSize: 28, fontWeight: 700, color: '#EDC892', textShadow: '0 0 12px rgba(182,127,78,0.35)', direction: 'rtl' } }, MOIS_AR),
+    h('div', { style: { position: 'absolute', top: 142, left: 14, right: 14, bottom: 24, overflowY: 'auto', WebkitOverflowScrolling: 'touch', zIndex: 2, display: 'flex', flexDirection: 'column', gap: 12, paddingBottom: 20 } },
+      petit(statut + (auj.ville ? ' · ' + auj.ville : ''), { textAlign: 'center', color: T.text, fontSize: isAr ? 16 : 12.5, textShadow: '0 1px 4px rgba(0,0,0,0.8)' }),
+      ra && ra.etat === 'avant' && carte([
+        sousTitre(L.dans),
+        h('div', { style: { fontFamily: num, fontSize: 58, fontVariantNumeric: 'lining-nums', lineHeight: 1, color: T.text } }, ra.dans),
+        petit(ra.dans > 1 ? L.jours : L.jourUn)
+      ], { gap: 6 }),
+      ra && ra.etat === 'pendant' && carte([
+        sousTitre(titreCible),
+        h('div', { style: { fontFamily: num, fontSize: 56, lineHeight: 1.05, color: T.text, direction: 'ltr', fontVariantNumeric: 'tabular-nums lining-nums' } }, rebours)
+      ], { gap: 4 }),
+      h('div', { style: { display: 'flex', gap: 12, flexShrink: 0 } },
+        heure(L.finSahour, hm(sahourDemain ? lendemain.fajr : auj.fajr), sahourDemain),
+        heure(L.hIftar, hm(iftarDemain ? lendemain.maghrib : auj.maghrib), iftarDemain)),
+      !data.nisa && carteDette,
+      !data.nisa && carteGrille,
+      carte([
+        h('div', { style: { fontFamily: 'Amiri, serif', fontSize: 22, fontWeight: 700, color: '#EDC892', direction: 'rtl' } }, NOM_NISA),
+        petit(N.espace),
+        pilule('🔒 ' + N.entrer, () => { setErreur(''); setVue('verrou'); }, false)
+      ], { gap: 7 }),
+      carte([
+        sousTitre(L.coran),
+        ouvert && h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 18, direction: 'ltr' } },
+          rond('−', () => juz(-1), '-1 juz'),
+          h('div', { style: { fontFamily: num, fontSize: 40, lineHeight: 1, minWidth: 56, color: T.text, fontVariantNumeric: 'lining-nums' } }, suivi.juz || 0),
+          rond('+', () => juz(1), '+1 juz')),
+        ouvert && h('div', { style: { height: 4, borderRadius: 2, background: 'rgba(216,180,138,0.16)', overflow: 'hidden' } },
+          h('div', { style: { height: '100%', width: (suivi.juz || 0) / 30 * 100 + '%', background: 'linear-gradient(90deg,' + T.gold + ',' + T.goldLight + ')' } })),
+        ouvert && petit(L.juz),
+        pilule(L.ouvrir, () => window.__alaeGo && window.__alaeGo('community'), false)
+      ]),
+      ra && ra.etat !== 'apres' && carte([
+        sousTitre(V.titre),
+        h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, textAlign: isAr ? 'right' : 'left' } },
+          h('span', { style: { fontFamily: ui, fontSize: isAr ? 16 : 13, color: T.text } }, V.direct),
+          h('button', { onClick: () => { const o = lire(); o.direct = !o.direct; ecrire(o); vib(); }, role: 'switch', 'aria-checked': !!data.direct, 'aria-label': V.direct, style: { flexShrink: 0, minWidth: 92, padding: '7px 12px', borderRadius: 18, cursor: 'pointer', fontFamily: ui, fontSize: isAr ? 15 : 12, fontWeight: 600, border: data.direct ? 'none' : '1px solid rgba(182,127,78,0.75)', background: data.direct ? 'linear-gradient(180deg,' + T.goldLight + ',' + T.gold + ')' : 'rgba(24,24,27,0.6)', color: data.direct ? '#1C130C' : T.textMuted } }, data.direct ? R.oui : R.non)),
+        petit(V.aide),
+        petit(V.widgets)
+      ]),
+      carte([
+        sousTitre(L.debut),
+        petit(L.debutAide),
+        h('div', { style: { display: 'flex', gap: 8, justifyContent: 'center', direction: 'ltr' } },
+          [-1, 0, 1].map(v => h('div', { key: v, style: { display: 'flex' } }, pilule(v === 0 ? L.prevu : (v > 0 ? '+1' : '−1'), () => { const o = lire(); o.decalage = v; ecrire(o); vib(); }, decalage === v))))
+      ]),
+      petit(L.info, { textAlign: 'center', padding: '0 14px', textShadow: '0 1px 4px rgba(0,0,0,0.9)' })
+    ));
+}
+window.RamadanScreen = RamadanScreen;
+/* 30/11 : mosquees proches (ALAE). ALAE ouvre Google Maps avec un lien officiel, sans cle ni compte,
+   et n'envoie pas la position : seul le texte de la recherche est transmis. */
+window.alaeLienMosquees = function (texte, lang) {
+  const proche = { fr: 'mosquée près de moi', en: 'mosque near me', tur: 'yakınımdaki cami', ind: 'masjid terdekat', ar: 'مسجد قريب مني' };
+  const mot = { fr: 'mosquée', en: 'mosque', tur: 'cami', ind: 'masjid', ar: 'مسجد' };
+  const t = String(texte || '').trim();
+  const dejaDit = /mosqu|masjid|mesjid|\bcami\b|camii|مسجد|جامع/i.test(t);
+  const q = !t ? (proche[lang] || proche.fr) : dejaDit ? t : (mot[lang] || mot.fr) + ' ' + t;
+  return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
+};
+window.alaeIconeMosquee = function (taille, couleur, trait) {
+  const h = React.createElement;
+  return h('svg', { width: taille, height: taille, viewBox: '0 0 48 48', fill: 'none', stroke: couleur, strokeWidth: trait || 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true', style: { flexShrink: 0 } },
+    h('path', { d: 'M10 25c0-7 7-8.500 10-14 3 5.500 10 7 10 14Z' }),
+    h('path', { d: 'M20 11V6.500' }), h('circle', { cx: 20, cy: 4.800, r: 1.100 }),
+    h('path', { d: 'M9 25h22v17H9Z' }),
+    h('path', { d: 'M16.500 42v-7c0-3 2-4.200 3.500-6 1.500 1.800 3.500 3 3.500 6v7' }),
+    h('path', { d: 'M35 42V18h6v24' }), h('path', { d: 'M35 18c0-3 2-4 3-7 1 3 3 4 3 7' }), h('path', { d: 'M38 11V8' }), h('path', { d: 'M34 26h8' }),
+    h('path', { d: 'M5 42h39' }));
+};
+function MosqueesScreen({ lang = 'fr' }) {
+  const h = React.createElement, isAr = lang === 'ar';
+  const [texte, setTexte] = React.useState('');
+  const L = {
+    fr: { sous: 'Mosquées près de vous', champ: 'Ville ou mosquée', proche: 'Mosquées près de moi', chercher: 'Rechercher', note: 'Les résultats s’ouvrent dans Google Maps ou le navigateur. ALAE n’envoie pas votre position. La liste peut être incomplète.' },
+    en: { sous: 'Mosques near you', champ: 'City or mosque', proche: 'Mosques near me', chercher: 'Search', note: 'Results open in Google Maps or your browser. ALAE does not send your location. The list may be incomplete.' },
+    tur: { sous: 'Yakınınızdaki camiler', champ: 'Şehir veya cami', proche: 'Yakınımdaki camiler', chercher: 'Ara', note: 'Sonuçlar Google Haritalar’da veya tarayıcıda açılır. ALAE konumunuzu göndermez. Liste eksik olabilir.' },
+    ind: { sous: 'Masjid di sekitar Anda', champ: 'Kota atau masjid', proche: 'Masjid di dekat saya', chercher: 'Cari', note: 'Hasil dibuka di Google Maps atau browser. ALAE tidak mengirim lokasi Anda. Daftar mungkin tidak lengkap.' },
+    ar: { sous: 'المساجد القريبة منك', champ: 'مدينة أو مسجد', proche: 'المساجد القريبة مني', chercher: 'بحث', note: 'تُفتح النتائج في خرائط Google أو في المتصفح. لا يرسل آلاء موقعك. قد تكون القائمة غير كاملة.' }
+  };
+  const l = L[lang] || L.fr;
+  const ui = isAr ? 'Amiri, serif' : '-apple-system, Inter, sans-serif';
+  const ouvrir = t => {
+    const url = window.alaeLienMosquees(t, lang);
+    if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) {}
+    try {
+      if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.alae) {
+        window.webkit.messageHandlers.alae.postMessage({ type: 'openURL', url: url });
+        return;
+      }
+    } catch (e) {}
+    window.open(url, '_blank');
+  };
+  const rempli = texte.trim().length > 0;
+  const serif = isAr ? 'Amiri, serif' : '"Cormorant Garamond", serif';
+  const losange = h('div', { style: { width: 6, height: 6, transform: 'rotate(45deg)', border: '1px solid #D8B48A' } });
+  const filet = sens => h('div', { style: { height: 1, flex: 1, background: 'linear-gradient(' + sens + 'deg, rgba(216,180,138,0), rgba(216,180,138,0.70))' } });
+  const separateur = (milieu, marge) => h('div', { dir: 'ltr', style: { display: 'flex', alignItems: 'center', gap: 10, margin: marge } }, filet(90), milieu, filet(270));
+  const epingle = h('svg', { width: 19, height: 19, viewBox: '0 0 24 24', fill: 'none', stroke: '#1C130C', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true' }, h('path', { d: 'M12 21s-7-6.200-7-11.500a7 7 0 0 1 14 0C19 14.800 12 21 12 21Z' }), h('circle', { cx: 12, cy: 9.500, r: 2.400 }));
+  const loupe = h('svg', { width: 17, height: 17, viewBox: '0 0 24 24', fill: 'none', stroke: '#D8B48A', strokeWidth: 2, strokeLinecap: 'round', 'aria-hidden': 'true', style: { flexShrink: 0 } }, h('circle', { cx: 11, cy: 11, r: 7 }), h('path', { d: 'M16.500 16.500 21 21' }));
+  const fleche = h('svg', { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: '#1C130C', strokeWidth: 2.200, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true', style: { transform: isAr ? 'scaleX(-1)' : 'none' } }, h('path', { d: 'M5 12h14M13 6l6 6-6 6' }));
+  return h('div', { dir: isAr ? 'rtl' : 'ltr', style: { position: 'absolute', inset: 0, overflow: 'hidden', background: '#0A0A0B' } },
+    h(window.SilkBg, { vue: 'sibha' }),
+    h('div', { 'aria-hidden': 'true', style: { position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none', background: 'linear-gradient(180deg, rgba(0,0,0,0.15), rgba(0,0,0,0.05) 40%, rgba(0,0,0,0.55))' } }),
+    h('div', { style: { position: 'absolute', inset: 0, zIndex: 1, overflowY: 'auto', padding: '74px 22px 36px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column' } },
+      h('div', { dir: 'rtl', style: { flexShrink: 0, textAlign: 'center', fontFamily: 'Amiri, serif', fontSize: 32, lineHeight: '48px', color: '#EDC892', textShadow: '0 2px 10px rgba(0,0,0,0.85)' } }, 'المَسَاجِد'),
+      h('div', { style: { flexShrink: 0, textAlign: 'center', fontFamily: serif, fontSize: 18, color: '#F7E4C8', letterSpacing: isAr ? 0 : '0.04em', textShadow: '0 1px 3px #000, 0 0 12px #000, 0 0 20px #000' } }, l.sous),
+      h('div', { style: { flex: '1 1 24px', minHeight: 24, maxHeight: 70 } }),
+      h('div', { style: { flexShrink: 0, alignSelf: 'center', width: 132, height: 132, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'radial-gradient(circle at 50% 30%, rgba(60,42,28,0.78), rgba(8,8,10,0.88) 70%)', border: '1px solid rgba(216,180,138,0.65)', boxShadow: '0 0 0 7px rgba(8,8,10,0.35), 0 0 0 8px rgba(216,180,138,0.22), 0 0 44px rgba(182,127,78,0.30), 0 14px 34px rgba(0,0,0,0.60)' } }, window.alaeIconeMosquee(70, '#E6C9A4', 1.35)),
+      h('div', { style: { flex: '1 1 26px', minHeight: 26, maxHeight: 70 } }),
+      h('div', { style: { flexShrink: 0, borderRadius: 28, padding: '20px 16px', background: 'linear-gradient(180deg, rgba(20,18,18,0.66), rgba(6,6,8,0.84))', border: '1px solid rgba(216,180,138,0.30)', boxShadow: '0 22px 48px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,235,210,0.09)' } },
+        h('button', { onClick: () => ouvrir(''), 'data-alae': 'proche', style: { width: '100%', minHeight: 54, borderRadius: 27, border: '1px solid rgba(255,232,204,0.45)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, background: 'linear-gradient(180deg,#E3C29B 0%,#C8976A 48%,#A9733F 100%)', boxShadow: '0 10px 24px rgba(182,127,78,0.32), inset 0 1px 0 rgba(255,245,232,0.55)', color: '#1C130C', textShadow: 'none', fontFamily: serif, fontSize: 19, fontWeight: 700 } }, epingle, h('span', { ref: e => e && e.style.setProperty('text-shadow', 'none', 'important') }, l.proche)),
+        separateur(losange, '18px 6px'),
+        h('form', { onSubmit: e => { e.preventDefault(); if (rempli) { if (document.activeElement) document.activeElement.blur(); ouvrir(texte); } }, style: { margin: 0, display: 'flex', alignItems: 'center', gap: 9, height: 56, boxSizing: 'border-box', borderRadius: 28, paddingInlineStart: 16, paddingInlineEnd: 6, background: 'rgba(0,0,0,0.55)', border: '1px solid rgba(216,180,138,0.42)', boxShadow: 'inset 0 2px 8px rgba(0,0,0,0.65)' } },
+          loupe,
+          h('input', { type: 'search', enterKeyHint: 'search', value: texte, onChange: e => setTexte(e.target.value), placeholder: l.champ, 'aria-label': l.champ, maxLength: 120, style: { flex: 1, minWidth: 0, height: 44, padding: 0, border: 'none', outline: 'none', WebkitAppearance: 'none', background: 'transparent', color: '#F7E4C8', fontFamily: ui, fontSize: 16, textOverflow: 'ellipsis', textAlign: isAr ? 'right' : 'left' } }),
+          h('button', { type: 'submit', disabled: !rempli, 'aria-label': l.chercher, style: { flexShrink: 0, width: 44, height: 44, borderRadius: 22, border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(180deg,#E3C29B,#A9733F)', opacity: rempli ? 1 : 0.40 } }, fleche))),
+      h('div', { style: { flexShrink: 0, textAlign: 'center', fontFamily: ui, fontSize: isAr ? 14 : 11.500, lineHeight: 1.7, color: '#E4CBA9', margin: '16px 0 0', padding: '10px 14px', borderRadius: 18, background: 'rgba(6,6,8,0.62)', textShadow: '0 1px 4px #000' } }, l.note)));
+}
+window.MosqueesScreen = MosqueesScreen;
 /* 14/10 : roue d'heure maison (ALAE) — la fenetre native ne s'ouvre pas partout
    (simulateur) ; celle-ci glisse au doigt, s'aimante sur chaque valeur. */
 function AlaeRoueHeure({ valeur = '06:30', titre = '', lang = 'ar', onOk, onClose }) {
@@ -18207,6 +18633,11 @@ window.AsmaScreen = AsmaScreen;
       label: isAr ? 'مَوَاقِيت الصَّلَاة' : lang === 'fr' ? 'Prières' : lang === 'tur' ? "Namazlar" : lang === 'ind' ? "Waktu salat" : 'Prayers',
       icon: 'mosque'
     }, {
+      /* 30/11 : espace Ramadan (ALAE) */
+      id: 'ramadan',
+      label: isAr ? 'رَمَضَان' : lang === 'tur' ? 'Ramazan' : 'Ramadan',
+      icon: 'moon'
+    }, {
       id: 'qibla',
       label: isAr ? 'القبلة' : lang === 'fr' ? 'Qibla' : lang === 'tur' ? "Kıble" : lang === 'ind' ? "Kiblat" : 'Qibla',
       icon: 'compass'
@@ -18719,6 +19150,9 @@ window.AsmaScreen = AsmaScreen;
     }));
     if (name === 'mosque') return /*#__PURE__*/React.createElement("svg", p, /*#__PURE__*/React.createElement("path", {
       d: "M2 12V7M12 12V7M5 12V8.5M9 12V8.5M7 6V3M7 3a1.5 1.5 0 003 0M7 3a1.5 1.5 0 01-3 0M2 12h10M3 7c0-2 1.8-3 4-3s4 1 4 3"
+    }));
+    if (name === 'moon') return /*#__PURE__*/React.createElement("svg", p, /*#__PURE__*/React.createElement("path", {
+      d: "M11.8 8.8A5.2 5.2 0 015.2 2.2a5.2 5.2 0 106.6 6.6z"
     }));
     if (name === 'compass') return /*#__PURE__*/React.createElement("svg", p, /*#__PURE__*/React.createElement("circle", {
       cx: "7",
@@ -19393,6 +19827,8 @@ window.AsmaScreen = AsmaScreen;
         try {
           const b = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.alae;
           if (!b) return;
+          /* 30/11 : ecran verrouille a jour a l'ouverture et au retour dans l'app */
+          window.alaeSyncRamadan(loadState().lang);
           const c = JSON.parse(localStorage.getItem('alae.prayer.timings') || 'null');
           const jours = window.alaeJoursEnCache();
           if (!c && !jours) return;
@@ -19897,6 +20333,18 @@ window.AsmaScreen = AsmaScreen;
       isAr: isAr,
       backTop: 74
     }, /*#__PURE__*/React.createElement(window.DefisScreen, {
+      lang: lang
+    })), route === 'ramadan' && /*#__PURE__*/React.createElement(ScreenWithBack, {
+      onBack: () => go('compteur'),
+      isAr: isAr,
+      backTop: 74
+    }, /*#__PURE__*/React.createElement(window.RamadanScreen, {
+      lang: lang
+    })), route === 'mosquees' && /*#__PURE__*/React.createElement(ScreenWithBack, {
+      onBack: () => go('prayer'),
+      isAr: isAr,
+      backTop: 74
+    }, /*#__PURE__*/React.createElement(window.MosqueesScreen, {
       lang: lang
     })), route === 'community' && /*#__PURE__*/React.createElement(window.CommunityScreen, {
       lang: lang,

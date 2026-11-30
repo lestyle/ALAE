@@ -12,6 +12,7 @@
 //
 
 import WidgetKit
+import ActivityKit
 import SwiftUI
 import UIKit
 
@@ -557,6 +558,313 @@ private struct WidgetBGModifier: ViewModifier {
     }
 }
 
+// MARK: - Ecran verrouille (30/11)
+// Petits widgets : iOS impose ses teintes. Rien de la section protegee de l'app n'est lu ici.
+struct AlaeVerrouEntry: TimelineEntry {
+    let date: Date
+    let ville: String
+    let actuelle: PrayerItem?
+    let suivante: PrayerItem?
+    let cible: PrayerItem?      // borne visee par le cercle
+    let precedente: Date        // borne de depart du cercle
+    let jeune: String?          // "iftar" ou "sahour" pendant le Ramadan
+    let juz: Int
+    let lang: String
+}
+
+enum AlaeVerrouData {
+    static func entries(now: Date = Date()) -> [AlaeVerrouEntry] {
+        let ud = UserDefaults(suiteName: kAppGroup)
+        let jour = (ud?.dictionary(forKey: "prayerTimings") as? [String: String]) ?? [:]
+        let parJour = (ud?.dictionary(forKey: "prayerDays") as? [String: [String: String]]) ?? [:]
+        let lang = ud?.string(forKey: "alaeLangue") ?? "fr"
+        let ville = ud?.string(forKey: "prayerCity") ?? ""
+        let juz = ud?.integer(forKey: "ramadanJuz") ?? 0
+        let longueur = ud?.integer(forKey: "ramadanLongueur") ?? 30
+
+        let cal = Calendar(identifier: .gregorian)
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.calendar = cal
+        f.dateFormat = "yyyy-MM-dd"
+        let debut = f.date(from: ud?.string(forKey: "ramadanDebut") ?? "")
+        let cle = DateFormatter()
+        cle.locale = f.locale
+        cle.calendar = cal
+        cle.dateFormat = "dd-MM-yyyy"
+
+        // Prieres d'hier a apres-demain.
+        var liste: [(index: Int, item: PrayerItem)] = []
+        let aujourdhui = cal.startOfDay(for: now)
+        for decalage in -1...2 {
+            guard let d = cal.date(byAdding: .day, value: decalage, to: aujourdhui) else { continue }
+            let t = parJour[cle.string(from: d)] ?? jour
+            for (i, k) in kPrayerKeys.enumerated() {
+                let p = (t[k] ?? "").prefix(5).split(separator: ":")
+                guard p.count == 2, let h = Int(p[0]), let m = Int(p[1]),
+                      let quand = cal.date(bySettingHour: h, minute: m, second: 0, of: d) else { continue }
+                liste.append((i, PrayerItem(fr: kPrayerFr[i], ar: kPrayerAr[i],
+                                            time: String(format: "%02d:%02d", h, m), date: quand)))
+            }
+        }
+
+        func entree(_ moment: Date) -> AlaeVerrouEntry {
+            let actuelle = liste.last(where: { $0.item.date <= moment })
+            let suivante = liste.first(where: { $0.item.date > moment })
+            var jeune: String? = nil
+            var cible = suivante?.item
+            var depart = actuelle?.item.date ?? moment
+            if let debut = debut {
+                // Prochain Fajr (fin du sahour) ou Maghrib (iftar) d'un jour de Ramadan.
+                let bornes = liste.filter { $0.index == 0 || $0.index == 4 }
+                if let b = bornes.first(where: { $0.item.date > moment }) {
+                    let rang = (cal.dateComponents([.day], from: debut,
+                                                   to: cal.startOfDay(for: b.item.date)).day ?? -99) + 1
+                    let veille = rang == 1 && b.index == 0
+                    let hier = cal.date(byAdding: .hour, value: -20, to: b.item.date) ?? moment
+                    if rang >= 1 && rang <= longueur && b.item.date.timeIntervalSince(moment) < 20 * 3600 {
+                        // la veille du 1er jour, le sahour ne commence qu'apres le Maghrib
+                        let apresMaghrib = (actuelle?.index ?? 0) >= 4
+                        if !veille || apresMaghrib {
+                            jeune = b.index == 0 ? "sahour" : "iftar"
+                            cible = b.item
+                            depart = bornes.last(where: { $0.item.date <= moment && $0.item.date > hier })?.item.date ?? moment
+                        }
+                    }
+                }
+            }
+            return AlaeVerrouEntry(date: moment, ville: ville, actuelle: actuelle?.item,
+                                   suivante: suivante?.item, cible: cible,
+                                   precedente: depart, jeune: jeune, juz: juz, lang: lang)
+        }
+
+        // Une entree a chaque priere : le widget change seul, sans ouvrir l'app.
+        let limite = now.addingTimeInterval(36 * 3600)
+        let moments = [now] + liste.map { $0.item.date.addingTimeInterval(1) }.filter { $0 > now && $0 < limite }
+        return moments.map(entree)
+    }
+}
+
+struct AlaeVerrouProvider: TimelineProvider {
+    func placeholder(in context: Context) -> AlaeVerrouEntry { AlaeVerrouData.entries()[0] }
+    func getSnapshot(in context: Context, completion: @escaping (AlaeVerrouEntry) -> Void) {
+        completion(AlaeVerrouData.entries()[0])
+    }
+    func getTimeline(in context: Context, completion: @escaping (Timeline<AlaeVerrouEntry>) -> Void) {
+        let e = AlaeVerrouData.entries()
+        let policy: TimelineReloadPolicy = e.count > 1 ? .atEnd : .after(Date().addingTimeInterval(3600))
+        completion(Timeline(entries: e, policy: policy))
+    }
+}
+
+// Nom sous le cercle : iftar / sahour pendant le Ramadan, sinon la priere visee.
+private func nomVerrou(_ p: PrayerItem, _ lang: String) -> String {
+    if lang == "ar" { return p.ar }
+    let noms = ["Fajr", "Chourouk", "Dohr", "Asr", "Maghrib", "Isha"]
+    guard let i = kPrayerFr.firstIndex(of: p.fr) else { return p.fr }
+    return noms[i]
+}
+
+private func nomCercle(_ e: AlaeVerrouEntry, _ p: PrayerItem) -> String {
+    let noms: [String: [String: String]] = [
+        "iftar": ["fr": "IFTAR", "en": "IFTAR", "tur": "İFTAR", "ind": "BUKA", "ar": "الإفطار"],
+        "sahour": ["fr": "SAHOUR", "en": "SUHOOR", "tur": "SAHUR", "ind": "SAHUR", "ar": "السحور"]]
+    if let j = e.jeune { return noms[j]?[e.lang] ?? noms[j]?["fr"] ?? "" }
+    return nomVerrou(p, e.lang)
+}
+
+private extension View {
+    @ViewBuilder func alaeFondVerrou() -> some View {
+        #if compiler(>=5.9)
+        if #available(iOSApplicationExtension 17.0, *) {
+            self.containerBackground(for: .widget) { Color.clear }
+        } else {
+            self
+        }
+        #else
+        self
+        #endif
+    }
+}
+
+struct AlaeVerrouPriereView: View {
+    let e: AlaeVerrouEntry
+    private func enCours(_ n: String) -> String {
+        switch e.lang {
+        case "en": return "\(n) now"
+        case "tur": return "\(n) vakti"
+        case "ind": return "Waktu \(n)"
+        case "ar": return "الآن: \(n)"
+        default: return "\(n) en cours"
+        }
+    }
+    private func aVenir(_ n: String, _ h: String) -> String {
+        switch e.lang {
+        case "en": return "\(n) at \(h)"
+        case "tur": return "\(n) · \(h)"
+        case "ind": return "\(n) pukul \(h)"
+        case "ar": return "\(n) · \(h)"
+        default: return "\(n) à \(h)"
+        }
+    }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(e.ville.isEmpty ? "ALAE" : "ALAE · \(e.ville.uppercased())").font(.caption2).opacity(0.75)
+            if let s = e.suivante {
+                // Le lever du soleil n'est pas une priere : pas de « en cours » a ce moment-la.
+                if let a = e.actuelle, a.fr != kPrayerFr[1] {
+                    Text(enCours(nomVerrou(a, e.lang))).font(.headline)
+                }
+                Text(aVenir(nomVerrou(s, e.lang), s.time)).font(.caption).widgetAccentable()
+            } else {
+                Text("ALAE").font(.headline)
+            }
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .alaeFondVerrou()
+    }
+}
+
+struct AlaeVerrouIftarView: View {
+    let e: AlaeVerrouEntry
+    var body: some View {
+        Group {
+            if let c = e.cible, c.date > e.date {
+                ZStack {
+                    ProgressView(timerInterval: min(e.precedente, e.date)...c.date, countsDown: true,
+                                 label: { EmptyView() }, currentValueLabel: { EmptyView() })
+                        .progressViewStyle(.circular)
+                    VStack(spacing: 0) {
+                        Text(timerInterval: e.date...c.date, countsDown: true)
+                            .font(.system(size: 13, weight: .bold).monospacedDigit())
+                            .multilineTextAlignment(.center)
+                            .minimumScaleFactor(0.5)
+                        Text(nomCercle(e, c)).font(.system(size: 8, weight: .semibold)).minimumScaleFactor(0.6)
+                    }
+                    .lineLimit(1)
+                    .padding(.horizontal, 7)
+                }
+            } else {
+                Text("ALAE").font(.caption2)
+            }
+        }
+        .alaeFondVerrou()
+    }
+}
+
+struct AlaeVerrouCoranView: View {
+    let e: AlaeVerrouEntry
+    var body: some View {
+        Gauge(value: Double(max(0, min(30, e.juz))), in: 0...30) {
+            Text("JUZ")
+        } currentValueLabel: {
+            Text("\(e.juz)")
+        }
+        .gaugeStyle(.accessoryCircular)
+        .alaeFondVerrou()
+    }
+}
+
+struct AlaeVerrouPriere: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "AlaeVerrouPriere", provider: AlaeVerrouProvider()) { AlaeVerrouPriereView(e: $0) }
+            .configurationDisplayName("Prières — آلاء")
+            .description("La prière en cours et la suivante.")
+            .supportedFamilies([.accessoryRectangular])
+    }
+}
+
+struct AlaeVerrouIftar: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "AlaeVerrouIftar", provider: AlaeVerrouProvider()) { AlaeVerrouIftarView(e: $0) }
+            .configurationDisplayName("Iftar / Sahour — آلاء")
+            .description("Compte à rebours ; hors Ramadan, la prochaine prière.")
+            .supportedFamilies([.accessoryCircular])
+    }
+}
+
+struct AlaeVerrouCoran: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "AlaeVerrouCoran", provider: AlaeVerrouProvider()) { AlaeVerrouCoranView(e: $0) }
+            .configurationDisplayName("Coran — آلاء")
+            .description("Les juz lus pendant le Ramadan.")
+            .supportedFamilies([.accessoryCircular])
+    }
+}
+
+// MARK: - Compte a rebours en direct
+private let kMiel = Color(red: 0.929, green: 0.784, blue: 0.573)
+private let kMielClair = Color(red: 0.969, green: 0.894, blue: 0.784)
+private let kCaramel = Color(red: 0.714, green: 0.498, blue: 0.306)
+
+struct AlaeDirectView: View {
+    let etat: AlaeRamadanAttributes.ContentState
+    var body: some View {
+        VStack(spacing: 6) {
+            HStack {
+                Text("آلَاءِ").font(amiriRegularFont(18)).foregroundColor(kMiel)
+                Spacer()
+                Text(etat.heure).font(.caption).foregroundColor(kMielClair.opacity(0.8))
+            }
+            HStack(alignment: .lastTextBaseline) {
+                Text(etat.titre.uppercased()).font(.caption2.weight(.semibold)).foregroundColor(kMiel)
+                    .lineLimit(2)
+                Spacer(minLength: 8)
+                Text(timerInterval: etat.debut...etat.fin, countsDown: true)
+                    .font(serifFont(40)).monospacedDigit()
+                    .multilineTextAlignment(.trailing)
+                    .frame(maxWidth: 190, alignment: .trailing)
+                    .foregroundColor(kMielClair)
+            }
+            ProgressView(timerInterval: etat.debut...etat.fin, countsDown: false,
+                         label: { EmptyView() }, currentValueLabel: { EmptyView() })
+                .tint(kCaramel)
+        }
+        .padding(16)
+        .background(
+            Image("AlaeDirectFond").resizable().scaledToFill()
+                .overlay(Color.black.opacity(0.45))
+        )
+        .clipped()
+    }
+}
+
+struct AlaeRamadanDirect: Widget {
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: AlaeRamadanAttributes.self) { context in
+            AlaeDirectView(etat: context.state)
+                .activityBackgroundTint(Color.black)
+        } dynamicIsland: { context in
+            DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) {
+                    Text("آلَاءِ").font(amiriRegularFont(18)).foregroundColor(kMiel)
+                }
+                DynamicIslandExpandedRegion(.trailing) {
+                    Text(context.state.heure).font(.caption2).foregroundColor(kMielClair)
+                }
+                DynamicIslandExpandedRegion(.bottom) {
+                    HStack {
+                        Text(context.state.titre).font(.caption).foregroundColor(kMiel)
+                        Spacer()
+                        Text(timerInterval: context.state.debut...context.state.fin, countsDown: true)
+                            .font(.title2.monospacedDigit()).multilineTextAlignment(.trailing)
+                            .frame(maxWidth: 130, alignment: .trailing)
+                    }
+                }
+            } compactLeading: {
+                Image(systemName: "moon.fill").foregroundColor(kMiel)
+            } compactTrailing: {
+                Text(timerInterval: context.state.debut...context.state.fin, countsDown: true)
+                    .monospacedDigit().frame(width: 58).foregroundColor(kMiel)
+            } minimal: {
+                Image(systemName: "moon.fill").foregroundColor(kMiel)
+            }
+        }
+    }
+}
+
 // MARK: - Widget
 // Deux structures pour un seul widget rendu : contentMarginsDisabled() n'existe
 // qu'a partir d'iOS 17, et le calage valide en depend (sans lui la place tombe
@@ -599,6 +907,10 @@ struct ALAEWidgetFlush: Widget {
 struct ALAEWidgetBundleModern: WidgetBundle {
     var body: some Widget {
         ALAEWidgetFlush()
+        AlaeVerrouPriere()
+        AlaeVerrouIftar()
+        AlaeVerrouCoran()
+        AlaeRamadanDirect()
     }
 }
 #endif
@@ -606,6 +918,10 @@ struct ALAEWidgetBundleModern: WidgetBundle {
 struct ALAEWidgetBundleLegacy: WidgetBundle {
     var body: some Widget {
         ALAEWidget()
+        AlaeVerrouPriere()
+        AlaeVerrouIftar()
+        AlaeVerrouCoran()
+        AlaeRamadanDirect()
     }
 }
 

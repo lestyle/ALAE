@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		AA30112600000000000000B1 /* AlaeRamadanAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA30112600000000000000A1 /* AlaeRamadanAttributes.swift */; };
+		AA30112600000000000000B2 /* AlaeRamadanAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA30112600000000000000A1 /* AlaeRamadanAttributes.swift */; };
 		DC09E0E93052BA50008802DA /* react-dom.production.min.js in Resources */ = {isa = PBXBuildFile; fileRef = DC09E0E83052BA50008802DA /* react-dom.production.min.js */; };
 		DC2C9F1C3038EBCA006CFAFF /* Misbaha-Standalone.html in Resources */ = {isa = PBXBuildFile; fileRef = DC2C9F1B3038EBCA006CFAFF /* Misbaha-Standalone.html */; };
 		DC403D552FF9B59F00D408BE /* silence.caf in Resources */ = {isa = PBXBuildFile; fileRef = DC403D4D2FF9B59E00D408BE /* silence.caf */; };
@@ -103,6 +105,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		AA30112600000000000000A1 /* AlaeRamadanAttributes.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AlaeRamadanAttributes.swift; sourceTree = "<group>"; };
 		DC09E0E83052BA50008802DA /* react-dom.production.min.js */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.javascript; path = "react-dom.production.min.js"; sourceTree = "<group>"; };
 		DC15184730A8FDA900B6E86E /* tr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = tr; path = ../tr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		DC15184830A8FDC900B6E86E /* id */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = id; path = ../id.lproj/InfoPlist.strings; sourceTree = "<group>"; };
@@ -283,6 +286,7 @@
 				DC5808253093D3DB00EE17C4 /* StreakManager.swift */,
 				DC61BCE32FB90CE500179D2E /* AppDelegate.swift */,
 				DC7BFD30303A31C200411212 /* ViewController.swift */,
+				AA30112600000000000000A1 /* AlaeRamadanAttributes.swift */,
 				DC61BCE52FB90CE500179D2E /* SceneDelegate.swift */,
 				DC8DC28F2FE5372A002D9A13 /* Media.xcassets */,
 				DC61BCE92FB90CE500179D2E /* Main.storyboard */,
@@ -473,6 +477,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				DC7BFD31303A31C200411212 /* ViewController.swift in Sources */,
+				AA30112600000000000000B1 /* AlaeRamadanAttributes.swift in Sources */,
 				DC61BCE42FB90CE500179D2E /* AppDelegate.swift in Sources */,
 				DCF6CEBD30290D6700A71E54 /* SceneDelegate.swift in Sources */,
 				DC5808263093D3DB00EE17C4 /* StreakManager.swift in Sources */,
@@ -485,6 +490,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				DCAD7F4B302BE2E900069F6E /* ALAEWidget2Bundle.swift in Sources */,
+				AA30112600000000000000B2 /* AlaeRamadanAttributes.swift in Sources */,
 				DC40D227302D28C30067FAE9 /* ALAEWidget2.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

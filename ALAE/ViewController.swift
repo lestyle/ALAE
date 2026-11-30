@@ -13,6 +13,8 @@ import UserNotifications
 import AVFoundation
 import WidgetKit
 import BackgroundTasks
+import LocalAuthentication
+import ActivityKit
 
 /// Lecture de l'adhan COMPLET.
 ///
@@ -193,6 +195,9 @@ class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
     }
 
     var webView: WKWebView!
+    // 30/11 : section protegee ouverte -> ecran masque quand l'app n'est plus active.
+    private var nisaOuverte = false
+    private var cacheNisa: UIView?
 
     override func loadView() {
         let contentController = WKUserContentController()
@@ -251,6 +256,10 @@ class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        NotificationCenter.default.addObserver(self, selector: #selector(masquerNisa),
+                                               name: UIApplication.willResignActiveNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(demasquerNisa),
+                                               name: UIApplication.didBecomeActiveNotification, object: nil)
         ReviewManager.noterPremierLancement()
         if #available(iOS 14.0, *) { WidgetCenter.shared.reloadAllTimelines() } // force le refresh à chaque lancement
         showSplash()
@@ -458,6 +467,40 @@ class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
     }
 
     // MARK: - JS → Swift bridge
+    // MARK: - Section protegee (30/11)
+    private func demanderAuthNisa(_ raison: String) {
+        let contexte = LAContext()
+        var erreur: NSError?
+        // Face ID / Touch ID, avec le code de l'iPhone en secours. Sans code defini : on n'ouvre pas.
+        guard contexte.canEvaluatePolicy(.deviceOwnerAuthentication, error: &erreur) else {
+            repondreAuthNisa("indispo")
+            return
+        }
+        contexte.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: raison) { [weak self] reussi, _ in
+            DispatchQueue.main.async { self?.repondreAuthNisa(reussi ? "ok" : "non") }
+        }
+    }
+
+    private func repondreAuthNisa(_ resultat: String) {
+        webView.evaluateJavaScript("window.__alaeAuthNisa && window.__alaeAuthNisa('\(resultat)')", completionHandler: nil)
+    }
+
+    @objc private func masquerNisa() {
+        guard nisaOuverte, cacheNisa == nil else { return }
+        let cache = UIView(frame: view.bounds)
+        cache.backgroundColor = .black
+        cache.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(cache)
+        cacheNisa = cache
+    }
+
+    @objc private func demasquerNisa() {
+        let cache = cacheNisa
+        cacheNisa = nil
+        // petit delai : laisse la page se reverrouiller avant de retirer le cache
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { cache?.removeFromSuperview() }
+    }
+
     func userContentController(_ userContentController: WKUserContentController,
                                didReceive message: WKScriptMessage) {
         guard let body = message.body as? [String: Any],
@@ -630,6 +673,47 @@ class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
         }
 
         // 14/10 : rappels des adhkar du matin et du soir (ALAE).
+        // 30/11 : ecran verrouille — juz lus et dates du Ramadan pour les petits widgets.
+        // Rien de la section protegee n'est transmis.
+        if type == "widgetRamadan" {
+            if let ud = UserDefaults(suiteName: appGroupID) {
+                ud.set(body["juz"] as? Int ?? 0, forKey: "ramadanJuz")
+                ud.set(body["debut"] as? String ?? "", forKey: "ramadanDebut")
+                ud.set(body["longueur"] as? Int ?? 30, forKey: "ramadanLongueur")
+                ud.set(body["lang"] as? String ?? "fr", forKey: "alaeLangue")
+                WidgetCenter.shared.reloadAllTimelines()
+            }
+            return
+        }
+        if type == "directRamadan" {
+            AlaeDirect.appliquer(body)
+            return
+        }
+
+        // 30/11 : section protegee (Moudhakkirat an-Nisa) — Face ID ou code de l'iPhone.
+        if type == "authNisa" {
+            demanderAuthNisa((body["raison"] as? String) ?? "ALAE")
+            return
+        }
+        if type == "nisaEtat" {
+            nisaOuverte = (body["ouverte"] as? Bool) ?? false
+            return
+        }
+
+        // 30/11 : rappel discret des jours de jeune a rattraper (ALAE).
+        if type == "rappelRattrapage" {
+            let actif = (body["enabled"] as? Bool) ?? false
+            ViewController.memoriserRattrapage(body)
+            if actif {
+                UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in
+                    DispatchQueue.main.async { ViewController.planifierRattrapage() }
+                }
+            } else {
+                ViewController.planifierRattrapage()
+            }
+            return
+        }
+
         if type == "adhkarReminders" {
             ViewController.memoriserAdhkar(body)
             UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in
@@ -669,6 +753,14 @@ class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
             for (k, v) in timings { clean[k] = String(v.prefix(5)) }
             ud.set(clean, forKey: "prayerTimings")
         }
+        // 30/11 : calendrier des jours suivants, pour que l'ecran verrouille reste juste demain.
+        var parJour: [String: [String: String]] = [:]
+        for jour in body["days"] as? [[String: Any]] ?? [] {
+            guard let date = jour["date"] as? String,
+                  let t = jour["timings"] as? [String: String] else { continue }
+            parJour[date] = t.mapValues { String($0.prefix(5)) }
+        }
+        if !parJour.isEmpty { ud.set(parJour, forKey: "prayerDays") }
         if !city.isEmpty  { ud.set(city,  forKey: "prayerCity") }
         if !hijri.isEmpty { ud.set(hijri, forKey: "hijri") }
         ud.set(Date().timeIntervalSince1970, forKey: "updatedAt")
@@ -676,6 +768,33 @@ class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
         if #available(iOS 14.0, *) {
             WidgetCenter.shared.reloadAllTimelines()
         }
+    }
+
+    // MARK: - Rappel des jours a rattraper (30/11)
+    private static let cleRattrapage = "alae.rattrapageRappel"
+
+    static func memoriserRattrapage(_ body: [String: Any]) {
+        let d: [String: Any] = ["enabled": (body["enabled"] as? Bool) ?? false,
+                                "titre": (body["titre"] as? String) ?? "ALAE",
+                                "corps": (body["corps"] as? String) ?? ""]
+        UserDefaults.standard.set(d, forKey: cleRattrapage)
+    }
+
+    /// Chaque dimanche a 20 h. Le texte ne donne aucune raison.
+    static func planifierRattrapage() {
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: ["alae-rattrapage"])
+        guard let d = UserDefaults.standard.dictionary(forKey: cleRattrapage),
+              (d["enabled"] as? Bool) == true,
+              let corps = d["corps"] as? String, !corps.isEmpty else { return }
+        let c = UNMutableNotificationContent()
+        c.title = (d["titre"] as? String) ?? "ALAE"
+        c.body = corps
+        c.sound = .default
+        c.userInfo = ["genre": "rattrapage"]
+        var dc = DateComponents(); dc.weekday = 1; dc.hour = 20; dc.minute = 0
+        center.add(UNNotificationRequest(identifier: "alae-rattrapage", content: c,
+                                         trigger: UNCalendarNotificationTrigger(dateMatching: dc, repeats: true)))
     }
 
     // MARK: - Rappels adhkar matin / soir (14/10)
@@ -761,6 +880,8 @@ class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
         // 14/10 : la ligne du dessus efface TOUT, y compris les rappels d'adhkar :
         // on les repose aussitot (2 notifications, repetees chaque jour).
         ViewController.planifierAdhkar()
+        // 30/11 : idem pour le rappel des jours a rattraper.
+        ViewController.planifierRattrapage()
         // 29/10 : idem pour les rappels de serie (sinon effaces a chaque recalcul des horaires).
         StreakManager.planifier()
 
@@ -883,4 +1004,37 @@ class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
 
     override var prefersStatusBarHidden: Bool { return false }
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+}
+
+// MARK: - Compte a rebours en direct sur l'ecran verrouille (30/11)
+/// Lance ou met a jour l'activite. iOS ne permet de la lancer que lorsque l'app est ouverte.
+@MainActor
+enum AlaeDirect {
+    nonisolated static func appliquer(_ body: [String: Any]) {
+        let actif = body["enabled"] as? Bool ?? false
+        let etat = AlaeRamadanAttributes.ContentState(
+            debut: Date(timeIntervalSince1970: body["debut"] as? Double ?? 0),
+            fin: Date(timeIntervalSince1970: body["fin"] as? Double ?? 0),
+            titre: body["titre"] as? String ?? "",
+            heure: body["heure"] as? String ?? "")
+        Task { @MainActor in await AlaeDirect.mettre(actif, etat) }
+    }
+
+    private static func mettre(_ actif: Bool, _ etat: AlaeRamadanAttributes.ContentState) async {
+        let valable = actif && etat.fin > Date() && etat.debut < etat.fin
+        let contenu = ActivityContent(state: etat, staleDate: etat.fin)
+        var gardee = false
+        for a in Activity<AlaeRamadanAttributes>.activities {
+            if valable && !gardee && a.activityState == .active {
+                await a.update(contenu)
+                gardee = true
+            } else {
+                await a.end(nil, dismissalPolicy: .immediate)
+            }
+        }
+        guard valable, !gardee, ActivityAuthorizationInfo().areActivitiesEnabled,
+              !Activity<AlaeRamadanAttributes>.activities.contains(where: { $0.activityState == .active })
+        else { return }
+        _ = try? Activity.request(attributes: AlaeRamadanAttributes(), content: contenu, pushType: nil)
+    }
 }
