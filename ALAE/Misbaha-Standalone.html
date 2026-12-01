@@ -5542,14 +5542,14 @@ window.alaeDoveAvoid = function () {
       if (best && best.j !== GP.g && GP.a >= 0.3) best = null; /* la branche reste sur son segment */
       /* 26/10 : plus lent — la branche pousse doucement, reste fleurie ~1,6 s apres le passage, puis se retracte lentement (ALAE). */
       const now = performance.now(); if (best) GP.hold = now + 1600; const want = best || (GP.hold && now < GP.hold);
-      GP.a += ((want ? 1 : 0) - GP.a) * (want ? 0.07 : 0.018);
+      const _dtf = Math.min(3, (now - (GP.tl || now)) / 16.67); GP.tl = now; GP.a += ((want ? 1 : 0) - GP.a) * (1 - Math.pow(1 - (want ? 0.028 : 0.018), _dtf)); /* 01/12 : ouverture 2,5x plus lente (avant 0.07), meme vitesse sur tous les iPhone (ALAE). */
       if (!want && GP.a < 0.01) { GP.a = 0; GP.g = -1; }
       const bead = (k) => beads.find(e => +e.dataset.bead === k);
       if (GP.g >= 0) { busy = true; const A = BM[KS[GP.g]], B = BM[KS[(GP.g + 1) % NK]]; let tx = B[0] - A[0], ty = B[1] - A[1]; const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl; const p = 40 * GP.a; /* 01/11 : perles agrandies -> le fil s'ouvre plus large pour la sortie de la colombe (ALAE). */
         [[bead(KS[GP.g]), -1], [bead(KS[(GP.g + 1) % NK]), 1]].forEach(([e, s]) => { if (!e) return; const t = tgt.get(e) || { x: 0, y: 0 }; t.x += tx * p * s; t.y += ty * p * s; tgt.set(e, t); }); }
       beads.forEach(b => {
         const c = off.get(b) || { x: 0, y: 0 }, t = tgt.get(b) || { x: 0, y: 0 };
-        const e = tgt.has(b) ? 0.2 : 0.035;
+        const e = tgt.has(b) ? 0.09 : 0.035; /* 01/12 : perles voisines : glissent moins vite (avant 0.2) (ALAE). */
         c.x += (t.x - c.x) * e; c.y += (t.y - c.y) * e;
         if (Math.abs(c.x) < 0.05 && Math.abs(c.y) < 0.05 && !tgt.has(b)) { if (off.has(b)) { b.style.translate = ''; off.delete(b); } return; }
         off.set(b, c); busy = true;
@@ -5568,16 +5568,17 @@ window.alaeDoveAvoid = function () {
           const A = cur(KS[g]), B = cur(KS[(g + 1) % NK]); let tx = B[0] - A[0], ty = B[1] - A[1]; const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
           /* 26/10 : chaque bout du fil devient le debut d'une petite branche qui pousse, feuilles puis fleur ; quand la colombe est passee, tout se retracte et le fil se referme (ALAE). */
           /* 26/10 : vrille — le bout de la branche s'enroule sur lui-meme puis fleurit au bout de la spirale (ALAE). */
-          const L = 50 * al, sh = (P0, s) => { const ux = tx * s, uy = ty * s, nx = uy, ny = -ux, up = ((P0[0] - GP.cx) * nx + (P0[1] - GP.cy) * ny) >= 0 ? 1 : -1, r = (k) => k.toFixed(1);
+          const L = 58 * (al * al * (3 - 2 * al)) /* 01/12 : la branche pousse en douceur, un peu plus longue (ALAE). */, sh = (P0, s) => { const ux = tx * s, uy = ty * s, nx = uy, ny = -ux, up = ((P0[0] - GP.cx) * nx + (P0[1] - GP.cy) * ny) >= 0 ? 1 : -1, r = (k) => k.toFixed(1);
             const vx = ux * 0.45 + nx * up * 0.9, vy = uy * 0.45 + ny * up * 0.9, a0 = Math.atan2(vy, vx), cr = (Math.cos(a0) * -uy - Math.sin(a0) * -ux) >= 0 ? 1 : -1;
             const N = 26, st = L / N, pts = [[P0[0], P0[1]]]; let x = P0[0], y = P0[1];
             for (let i = 1; i <= N; i++) { const f = i / N, ang = a0 + cr * (1.9 * al) * Math.pow(f, 2.4); x += Math.cos(ang) * st * (1 - 0.2 * f); y += Math.sin(ang) * st * (1 - 0.2 * f); /* 26/10 : vraie branche, juste le bout qui se tourne (ALAE). */ pts.push([x, y]); }
             const at = (f) => pts[Math.max(1, Math.min(N, Math.round(f * N)))], dirA = (f) => { const i = Math.max(1, Math.min(N, Math.round(f * N))); return Math.atan2(pts[i][1] - pts[i - 1][1], pts[i][0] - pts[i - 1][0]) * 180 / Math.PI; };
             /* 26/10 : feuille en amande (pointe fine, nervure centrale, petit petiole) au lieu de l'ellipse (ALAE). */
             const lf = (f, side, sz) => { const q = at(f), ang = dirA(f) + side * 48, Lf = sz * 4.6, W = sz * 1.5; return '<g transform="translate(' + r(q[0]) + ' ' + r(q[1]) + ') rotate(' + r(ang) + ')"><path d="M0,0 L' + r(Lf * 0.12) + ',0 Q' + r(Lf * 0.45) + ',' + r(-W) + ' ' + r(Lf) + ',0 Q' + r(Lf * 0.45) + ',' + r(W) + ' ' + r(Lf * 0.12) + ',0 Z" fill="#9DBB5E" stroke="#6F8F3C" stroke-width="0.3"/><path d="M' + r(Lf * 0.12) + ',0 L' + r(Lf * 0.92) + ',0" stroke="#E7EFC8" stroke-width="0.3" opacity="0.7"/></g>'; };
-            const ls = Math.max(0, Math.min(1, (al - 0.15) / 0.4)), fs = Math.max(0, Math.min(1, (al - 0.55) / 0.45));
+            const ls = Math.max(0, Math.min(1, (al - 0.06) / 0.42)), fs = Math.max(0, Math.min(1, (al - 0.5) / 0.4)); /* 01/12 : feuilles des le debut de l'ouverture, fleur ouverte avant le passage de la colombe (ALAE). */
             let s2 = '<path d="M ' + pts.map(q => r(q[0]) + ',' + r(q[1])).join(' L ') + '" fill="none" stroke="#C9A060" stroke-width="' + (0.7 + 0.8 * al).toFixed(2) + '" stroke-linecap="round" stroke-linejoin="round"/>';
             if (ls > 0) [[0.2, cr, 1.25], [0.42, -cr, 1.1413], [0.62, cr, 1.0326], [0.8, -cr, 0.942]] /* 26/10 : longueurs 6,9 / 6,3 / 5,7 / 5,2 (ALAE) */.forEach(([f, sd, z], i) => { const g = Math.max(0, Math.min(1, ls * 1.6 - i * 0.08)); if (g > 0) s2 += lf(f, sd, z * g * 1.2); }); /* 26/10 : plus de feuilles, qui poussent l'une apres l'autre le long de la vrille (ALAE). */
+            if (fs <= 0 && al > 0.1) { const e = pts[N], bd = Math.min(1.9, 0.5 + 2.2 * al); s2 += '<circle cx="' + r(e[0]) + '" cy="' + r(e[1]) + '" r="' + r(bd) + '" fill="#C9A060"/><circle cx="' + r(e[0] - bd * 0.3) + '" cy="' + r(e[1] - bd * 0.3) + '" r="' + r(bd * 0.35) + '" fill="#F3DDB0" opacity="0.9"/>'; } /* 01/12 : bourgeon dore au bout de la branche pendant qu'elle pousse (ALAE). */
             if (fs > 0) { const e = pts[N], pr = 2.8 * fs, rot = fs * 1.2 * cr; for (let k = 0; k < 5; k++) { const t = k * 1.2566 + rot; s2 += '<circle cx="' + r(e[0] + Math.cos(t) * pr * 1.05) + '" cy="' + r(e[1] + Math.sin(t) * pr * 1.05) + '" r="' + r(pr) + '" fill="#FFF6EA" opacity="0.95"/>'; } s2 += '<circle cx="' + r(e[0]) + '" cy="' + r(e[1]) + '" r="' + r(pr * 0.7) + '" fill="#E8B66E"/>'; }
             return s2; };
           pt1.setAttribute('d', ''); pt2.setAttribute('d', '');
