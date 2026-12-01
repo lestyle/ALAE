@@ -5542,14 +5542,14 @@ window.alaeDoveAvoid = function () {
       if (best && best.j !== GP.g && GP.a >= 0.3) best = null; /* la branche reste sur son segment */
       /* 26/10 : plus lent — la branche pousse doucement, reste fleurie ~1,6 s apres le passage, puis se retracte lentement (ALAE). */
       const now = performance.now(); if (best) GP.hold = now + 1600; const want = best || (GP.hold && now < GP.hold);
-      GP.a += ((want ? 1 : 0) - GP.a) * (want ? 0.07 : 0.018);
+      const _dtf = Math.min(3, (now - (GP.tl || now)) / 16.67); GP.tl = now; GP.a += ((want ? 1 : 0) - GP.a) * (1 - Math.pow(1 - (want ? 0.028 : 0.018), _dtf)); /* 01/12 : ouverture 2,5x plus lente (avant 0.07), meme vitesse sur tous les iPhone (ALAE). */
       if (!want && GP.a < 0.01) { GP.a = 0; GP.g = -1; }
       const bead = (k) => beads.find(e => +e.dataset.bead === k);
       if (GP.g >= 0) { busy = true; const A = BM[KS[GP.g]], B = BM[KS[(GP.g + 1) % NK]]; let tx = B[0] - A[0], ty = B[1] - A[1]; const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl; const p = 40 * GP.a; /* 01/11 : perles agrandies -> le fil s'ouvre plus large pour la sortie de la colombe (ALAE). */
         [[bead(KS[GP.g]), -1], [bead(KS[(GP.g + 1) % NK]), 1]].forEach(([e, s]) => { if (!e) return; const t = tgt.get(e) || { x: 0, y: 0 }; t.x += tx * p * s; t.y += ty * p * s; tgt.set(e, t); }); }
       beads.forEach(b => {
         const c = off.get(b) || { x: 0, y: 0 }, t = tgt.get(b) || { x: 0, y: 0 };
-        const e = tgt.has(b) ? 0.2 : 0.035;
+        const e = tgt.has(b) ? 0.09 : 0.035; /* 01/12 : perles voisines : glissent moins vite (avant 0.2) (ALAE). */
         c.x += (t.x - c.x) * e; c.y += (t.y - c.y) * e;
         if (Math.abs(c.x) < 0.05 && Math.abs(c.y) < 0.05 && !tgt.has(b)) { if (off.has(b)) { b.style.translate = ''; off.delete(b); } return; }
         off.set(b, c); busy = true;
