@@ -15375,12 +15375,12 @@ function MosqueesScreen({ lang = 'fr' }) {
     });
   };
   const dist = d => d == null || d < 0 ? '' : d < 1000 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toFixed(1) + ' km';
-  const panneauListe = liste && h('div', { style: { position: 'absolute', inset: 0, zIndex: 5, background: 'rgba(6,6,8,0.98)', overflowY: 'auto', padding: '74px 18px 36px', boxSizing: 'border-box' } },
+  const panneauListe = liste && h('div', { style: { position: 'absolute', inset: 0, zIndex: 5, background: 'linear-gradient(180deg, rgba(6,6,8,0.30), rgba(6,6,8,0.18) 45%, rgba(6,6,8,0.55))', overflowY: 'auto', padding: '74px 18px 36px', boxSizing: 'border-box' } },
     h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 } },
-      h('div', { style: { fontFamily: serif, fontSize: 22, color: '#F7E4C8' } }, l.sous),
+      h('div', { style: { fontFamily: serif, fontSize: 22, color: '#F7E4C8', textShadow: '0 1px 3px #000, 0 0 14px #000' } }, l.sous),
       h('button', { onClick: () => setListe(null), 'aria-label': tr.fermer, style: { border: '1px solid rgba(216,180,138,0.5)', background: 'rgba(0,0,0,0.5)', color: '#EDC892', borderRadius: 18, padding: '8px 16px', fontFamily: ui, fontSize: 14, cursor: 'pointer' } }, tr.fermer)),
     liste.etat === 'charge' && h('div', { style: { textAlign: 'center', color: '#E4CBA9', fontFamily: ui, fontSize: 15, padding: '40px 0' } }, tr.rech),
-    liste.etat === 'ok' && liste.items.map((m, k) => h('div', { key: k, style: { display: 'flex', alignItems: 'center', gap: 12, padding: '14px 14px', marginBottom: 10, borderRadius: 18, background: 'rgba(30,24,20,0.7)', border: '1px solid rgba(216,180,138,0.30)' } },
+    liste.etat === 'ok' && liste.items.map((m, k) => h('div', { key: k, style: { display: 'flex', alignItems: 'center', gap: 12, padding: '14px 14px', marginBottom: 10, borderRadius: 18, background: 'linear-gradient(180deg, rgba(34,24,16,0.62), rgba(10,8,8,0.72))', WebkitBackdropFilter: 'blur(10px)', backdropFilter: 'blur(10px)', border: '1px solid rgba(232,194,140,0.55)', boxShadow: '0 8px 22px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,235,205,0.18)' } },
       h('div', { style: { flex: 1, minWidth: 0 } },
         h('div', { style: { fontFamily: serif, fontSize: 18, fontWeight: 700, color: '#F7E4C8', lineHeight: 1.2 } }, m.n),
         h('div', { style: { fontFamily: ui, fontSize: 12, color: '#C9B293', marginTop: 3, lineHeight: 1.4 } }, m.a),
@@ -15388,7 +15388,7 @@ function MosqueesScreen({ lang = 'fr' }) {
       h('button', { onClick: () => ouvrirUrl('https://maps.apple.com/?daddr=' + m.la + ',' + m.lo + '&q=' + encodeURIComponent(m.n)), style: { flexShrink: 0, border: 'none', borderRadius: 20, padding: '11px 16px', cursor: 'pointer', fontFamily: ui, fontSize: 14, fontWeight: 700, color: '#1C130C', background: 'linear-gradient(180deg,#E3C29B,#A9733F)' } }, tr.go))),
     (liste.etat === 'vide' || liste.etat === 'err' || liste.etat === 'pos') && h('div', { style: { textAlign: 'center', color: '#E4CBA9', fontFamily: ui, fontSize: 15, lineHeight: 1.6, padding: '30px 10px' } }, liste.etat === 'vide' ? tr.vide : liste.etat === 'pos' ? tr.pos : tr.err),
     liste.etat !== 'charge' && h('button', { onClick: () => ouvrir(liste.q), style: { display: 'block', margin: '14px auto 0', border: '1px solid rgba(216,180,138,0.5)', background: 'transparent', color: '#EDC892', borderRadius: 22, padding: '11px 20px', fontFamily: ui, fontSize: 14, cursor: 'pointer' } }, tr.gm),
-    h('div', { style: { textAlign: 'center', fontFamily: ui, fontSize: 11, color: '#A8957B', marginTop: 18, lineHeight: 1.6 } }, tr.note));
+    h('div', { style: { textAlign: 'center', fontFamily: ui, fontSize: 11, color: '#E4CBA9', marginTop: 18, lineHeight: 1.6, textShadow: '0 1px 4px #000, 0 0 10px #000' } }, tr.note));
   const losange = h('div', { style: { width: 6, height: 6, transform: 'rotate(45deg)', border: '1px solid #D8B48A' } });
   const filet = sens => h('div', { style: { height: 1, flex: 1, background: 'linear-gradient(' + sens + 'deg, rgba(216,180,138,0), rgba(216,180,138,0.70))' } });
   const separateur = (milieu, marge) => h('div', { dir: 'ltr', style: { display: 'flex', alignItems: 'center', gap: 10, margin: marge } }, filet(90), milieu, filet(270));
@@ -15398,7 +15398,7 @@ function MosqueesScreen({ lang = 'fr' }) {
   return h('div', { dir: isAr ? 'rtl' : 'ltr', style: { position: 'absolute', inset: 0, overflow: 'hidden', background: '#0A0A0B' } },
     h(window.SilkBg, { vue: 'sibha' }),
     h('div', { 'aria-hidden': 'true', style: { position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none', background: 'linear-gradient(180deg, rgba(0,0,0,0.15), rgba(0,0,0,0.05) 40%, rgba(0,0,0,0.55))' } }),
-    h('div', { style: { position: 'absolute', inset: 0, zIndex: 1, overflowY: 'auto', padding: '74px 22px 36px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column' } },
+    h('div', { style: { position: 'absolute', inset: 0, zIndex: 1, overflowY: 'auto', padding: '74px 22px 36px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', visibility: liste ? 'hidden' : 'visible' } },
       h('div', { dir: 'rtl', style: { flexShrink: 0, textAlign: 'center', fontFamily: 'Amiri, serif', fontSize: 32, lineHeight: '48px', color: '#EDC892', textShadow: '0 2px 10px rgba(0,0,0,0.85)' } }, 'المَسَاجِد'),
       h('div', { style: { flexShrink: 0, textAlign: 'center', fontFamily: serif, fontSize: 18, color: '#F7E4C8', letterSpacing: isAr ? 0 : '0.04em', textShadow: '0 1px 3px #000, 0 0 12px #000, 0 0 20px #000' } }, l.sous),
       h('div', { style: { flex: '1 1 24px', minHeight: 24, maxHeight: 70 } }),
