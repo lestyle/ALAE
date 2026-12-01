@@ -9,6 +9,7 @@
 import UIKit
 import WebKit
 import CoreLocation
+import MapKit
 import UserNotifications
 import AVFoundation
 import WidgetKit
@@ -651,6 +652,40 @@ class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
             if let s = body["url"] as? String, let u = URL(string: s),
                u.scheme == "https" || u.scheme == "itms-apps" {
                 UIApplication.shared.open(u)
+            }
+            return
+        }
+
+        // 01/12 : liste des mosquees dans l'app (Apple Plans / MapKit, gratuit, sans cle).
+        // Le JS envoie {id, q, lat, lon} ; on repond par window.__alaeMosqRes(id, [..]).
+        if type == "mosqueSearch" {
+            let id = (body["id"] as? NSNumber)?.int64Value ?? 0
+            let q = (body["q"] as? String) ?? "mosquée"
+            let lat = (body["lat"] as? NSNumber)?.doubleValue
+            let lon = (body["lon"] as? NSNumber)?.doubleValue
+            let req = MKLocalSearch.Request()
+            req.naturalLanguageQuery = q
+            req.resultTypes = .pointOfInterest
+            var centre: CLLocation? = nil
+            if let la = lat, let lo = lon {
+                centre = CLLocation(latitude: la, longitude: lo)
+                req.region = MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: la, longitude: lo),
+                                                latitudinalMeters: 15000, longitudinalMeters: 15000)
+            }
+            MKLocalSearch(request: req).start { [weak self] resp, _ in
+                var liste: [[String: Any]] = []
+                for it in resp?.mapItems ?? [] {
+                    let c = it.placemark.coordinate
+                    var d: Double = -1
+                    if let ce = centre { d = ce.distance(from: CLLocation(latitude: c.latitude, longitude: c.longitude)) }
+                    liste.append(["n": it.name ?? "", "a": it.placemark.title ?? "", "la": c.latitude, "lo": c.longitude, "d": d])
+                }
+                if centre != nil { liste.sort { ($0["d"] as? Double ?? 0) < ($1["d"] as? Double ?? 0) } }
+                var json = "[]"
+                if let data = try? JSONSerialization.data(withJSONObject: liste),
+                   let str = String(data: data, encoding: .utf8) { json = str }
+                let js = "if(window.__alaeMosqRes)window.__alaeMosqRes(\(id),\(json));"
+                DispatchQueue.main.async { self?.webView.evaluateJavaScript(js, completionHandler: nil) }
             }
             return
         }

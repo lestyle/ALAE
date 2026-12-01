@@ -15337,6 +15337,58 @@ function MosqueesScreen({ lang = 'fr' }) {
   };
   const rempli = texte.trim().length > 0;
   const serif = isAr ? 'Amiri, serif' : '"Cormorant Garamond", serif';
+  /* 01/12 : liste des mosquees DANS l'app (Apple Plans via Swift). Sans le pont iPhone : Google Maps comme avant. */
+  const T = {
+    fr: { rech: 'Recherche…', vide: 'Aucune mosquée trouvée ici.', err: 'Recherche impossible pour le moment.', pos: 'Autorisez la position pour voir les mosquées proches, ou tapez une ville.', go: 'Y aller', fermer: 'Fermer', gm: 'Voir dans Google Maps', note: 'La recherche passe par Apple Plans. ALAE n’enregistre pas votre position. La liste peut être incomplète.' },
+    en: { rech: 'Searching…', vide: 'No mosque found here.', err: 'Search unavailable right now.', pos: 'Allow location to see nearby mosques, or type a city.', go: 'Directions', fermer: 'Close', gm: 'View in Google Maps', note: 'The search goes through Apple Maps. ALAE does not store your location. The list may be incomplete.' },
+    tur: { rech: 'Aranıyor…', vide: 'Burada cami bulunamadı.', err: 'Arama şu anda yapılamıyor.', pos: 'Yakındaki camileri görmek için konuma izin verin veya bir şehir yazın.', go: 'Yol tarifi', fermer: 'Kapat', gm: 'Google Haritalar’da gör', note: 'Arama Apple Haritalar üzerinden yapılır. ALAE konumunuzu saklamaz. Liste eksik olabilir.' },
+    ind: { rech: 'Mencari…', vide: 'Tidak ada masjid ditemukan di sini.', err: 'Pencarian tidak tersedia saat ini.', pos: 'Izinkan lokasi untuk melihat masjid terdekat, atau ketik nama kota.', go: 'Rute', fermer: 'Tutup', gm: 'Lihat di Google Maps', note: 'Pencarian melalui Apple Maps. ALAE tidak menyimpan lokasi Anda. Daftar mungkin tidak lengkap.' },
+    ar: { rech: 'جارٍ البحث…', vide: 'لم يتم العثور على مسجد هنا.', err: 'البحث غير متاح حاليًا.', pos: 'اسمح بالموقع لعرض المساجد القريبة، أو اكتب اسم مدينة.', go: 'الاتجاهات', fermer: 'إغلاق', gm: 'عرض في خرائط Google', note: 'يتم البحث عبر خرائط Apple. لا يحفظ آلاء موقعك. قد تكون القائمة غير كاملة.' }
+  };
+  const tr = T[lang] || T.fr;
+  const pont = (() => { try { return !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.alae); } catch (e) { return false; } })();
+  const [liste, setListe] = React.useState(null);
+  const ouvrirUrl = url => {
+    try { if (pont) { window.webkit.messageHandlers.alae.postMessage({ type: 'openURL', url: url }); return; } } catch (e) {}
+    window.open(url, '_blank');
+  };
+  const chercher = t => {
+    if (!pont) return ouvrir(t);
+    if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) {}
+    const id = Date.now();
+    let fini = false;
+    const fin = (etat, items) => { if (fini) return; fini = true; setListe({ etat: etat, items: items || [], q: t }); };
+    setListe({ etat: 'charge', items: [], q: t });
+    setTimeout(() => fin('err'), 15000);
+    const lien = window.alaeLienMosquees(t, lang);
+    const q = decodeURIComponent(lien.split('query=')[1] || '');
+    window.__alaeMosqRes = (rid, a) => {
+      if (rid !== id) return;
+      const re = /mosqu|masjid|mesjid|\bcami|camii|moskee|moschee|islam|musalla|muslim|musulman|مسجد|جامع|مصلى/i;
+      const r = (Array.isArray(a) ? a : []).filter(x => re.test(x.n || '')).slice(0, 20);
+      fin(r.length ? 'ok' : 'vide', r);
+    };
+    window.alaePos({ maxAge: 600000, timeout: 8000 }).catch(() => null).then(p => {
+      if (fini) return;
+      if (!t && !p) return fin('pos');
+      try { window.webkit.messageHandlers.alae.postMessage({ type: 'mosqueSearch', id: id, q: q, lat: p ? p.lat : null, lon: p ? p.lon : null }); } catch (e) { fin('err'); }
+    });
+  };
+  const dist = d => d == null || d < 0 ? '' : d < 1000 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toFixed(1) + ' km';
+  const panneauListe = liste && h('div', { style: { position: 'absolute', inset: 0, zIndex: 5, background: 'linear-gradient(180deg, rgba(6,6,8,0.30), rgba(6,6,8,0.18) 45%, rgba(6,6,8,0.55))', overflowY: 'auto', padding: '74px 18px 36px', boxSizing: 'border-box' } },
+    h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 } },
+      h('div', { style: { fontFamily: serif, fontSize: 22, color: '#F7E4C8', textShadow: '0 1px 3px #000, 0 0 14px #000' } }, l.sous),
+      h('button', { onClick: () => setListe(null), 'aria-label': tr.fermer, style: { border: '1px solid rgba(216,180,138,0.5)', background: 'rgba(0,0,0,0.5)', color: '#EDC892', borderRadius: 18, padding: '8px 16px', fontFamily: ui, fontSize: 14, cursor: 'pointer' } }, tr.fermer)),
+    liste.etat === 'charge' && h('div', { style: { textAlign: 'center', color: '#E4CBA9', fontFamily: ui, fontSize: 15, padding: '40px 0' } }, tr.rech),
+    liste.etat === 'ok' && liste.items.map((m, k) => h('div', { key: k, style: { display: 'flex', alignItems: 'center', gap: 12, padding: '14px 14px', marginBottom: 10, borderRadius: 18, background: 'linear-gradient(180deg, rgba(34,24,16,0.62), rgba(10,8,8,0.72))', WebkitBackdropFilter: 'blur(10px)', backdropFilter: 'blur(10px)', border: '1px solid rgba(232,194,140,0.55)', boxShadow: '0 8px 22px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,235,205,0.18)' } },
+      h('div', { style: { flex: 1, minWidth: 0 } },
+        h('div', { style: { fontFamily: serif, fontSize: 18, fontWeight: 700, color: '#F7E4C8', lineHeight: 1.2 } }, m.n),
+        h('div', { style: { fontFamily: ui, fontSize: 12, color: '#C9B293', marginTop: 3, lineHeight: 1.4 } }, m.a),
+        dist(m.d) && h('div', { style: { fontFamily: ui, fontSize: 12.5, color: '#EDC892', marginTop: 4 } }, dist(m.d))),
+      h('button', { onClick: () => ouvrirUrl('https://maps.apple.com/?daddr=' + m.la + ',' + m.lo + '&q=' + encodeURIComponent(m.n)), style: { flexShrink: 0, border: 'none', borderRadius: 20, padding: '11px 16px', cursor: 'pointer', fontFamily: ui, fontSize: 14, fontWeight: 700, color: '#1C130C', background: 'linear-gradient(180deg,#E3C29B,#A9733F)' } }, tr.go))),
+    (liste.etat === 'vide' || liste.etat === 'err' || liste.etat === 'pos') && h('div', { style: { textAlign: 'center', color: '#E4CBA9', fontFamily: ui, fontSize: 15, lineHeight: 1.6, padding: '30px 10px' } }, liste.etat === 'vide' ? tr.vide : liste.etat === 'pos' ? tr.pos : tr.err),
+    liste.etat !== 'charge' && h('button', { onClick: () => ouvrir(liste.q), style: { display: 'block', margin: '14px auto 0', border: '1px solid rgba(216,180,138,0.5)', background: 'transparent', color: '#EDC892', borderRadius: 22, padding: '11px 20px', fontFamily: ui, fontSize: 14, cursor: 'pointer' } }, tr.gm),
+    h('div', { style: { textAlign: 'center', fontFamily: ui, fontSize: 11, color: '#E4CBA9', marginTop: 18, lineHeight: 1.6, textShadow: '0 1px 4px #000, 0 0 10px #000' } }, tr.note));
   const losange = h('div', { style: { width: 6, height: 6, transform: 'rotate(45deg)', border: '1px solid #D8B48A' } });
   const filet = sens => h('div', { style: { height: 1, flex: 1, background: 'linear-gradient(' + sens + 'deg, rgba(216,180,138,0), rgba(216,180,138,0.70))' } });
   const separateur = (milieu, marge) => h('div', { dir: 'ltr', style: { display: 'flex', alignItems: 'center', gap: 10, margin: marge } }, filet(90), milieu, filet(270));
@@ -15346,7 +15398,7 @@ function MosqueesScreen({ lang = 'fr' }) {
   return h('div', { dir: isAr ? 'rtl' : 'ltr', style: { position: 'absolute', inset: 0, overflow: 'hidden', background: '#0A0A0B' } },
     h(window.SilkBg, { vue: 'sibha' }),
     h('div', { 'aria-hidden': 'true', style: { position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none', background: 'linear-gradient(180deg, rgba(0,0,0,0.15), rgba(0,0,0,0.05) 40%, rgba(0,0,0,0.55))' } }),
-    h('div', { style: { position: 'absolute', inset: 0, zIndex: 1, overflowY: 'auto', padding: '74px 22px 36px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column' } },
+    h('div', { style: { position: 'absolute', inset: 0, zIndex: 1, overflowY: 'auto', padding: '74px 22px 36px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', visibility: liste ? 'hidden' : 'visible' } },
       h('div', { dir: 'rtl', style: { flexShrink: 0, textAlign: 'center', fontFamily: 'Amiri, serif', fontSize: 32, lineHeight: '48px', color: '#EDC892', textShadow: '0 2px 10px rgba(0,0,0,0.85)' } }, 'المَسَاجِد'),
       h('div', { style: { flexShrink: 0, textAlign: 'center', fontFamily: serif, fontSize: 18, color: '#F7E4C8', letterSpacing: isAr ? 0 : '0.04em', textShadow: '0 1px 3px #000, 0 0 12px #000, 0 0 20px #000' } }, l.sous),
       h('div', { style: { flex: '1 1 24px', minHeight: 24, maxHeight: 70 } }),
@@ -15370,13 +15422,14 @@ function MosqueesScreen({ lang = 'fr' }) {
         h('div', { style: { position: 'absolute', left: 90, top: 90, width: 90, height: 90, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'radial-gradient(circle at 50% 30%, rgba(60,42,28,0.88), rgba(8,8,10,0.94) 72%)', border: '1.5px solid rgba(216,180,138,0.7)', boxShadow: '0 0 30px rgba(240,190,120,0.35), 0 10px 26px rgba(0,0,0,0.6)' } }, window.alaeIconeMosquee(52, '#F7E4C8', 1.5))),
       h('div', { style: { flex: '1 1 26px', minHeight: 26, maxHeight: 70 } }),
       h('div', { style: { flexShrink: 0, borderRadius: 28, padding: '20px 16px', background: 'linear-gradient(180deg, rgba(20,18,18,0.66), rgba(6,6,8,0.84))', border: '1px solid rgba(216,180,138,0.30)', boxShadow: '0 22px 48px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,235,210,0.09)' } },
-        h('button', { onClick: () => ouvrir(''), 'data-alae': 'proche', style: { width: '100%', minHeight: 54, borderRadius: 27, border: '1px solid rgba(255,232,204,0.45)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, background: 'linear-gradient(180deg,#E3C29B 0%,#C8976A 48%,#A9733F 100%)', boxShadow: '0 10px 24px rgba(182,127,78,0.32), inset 0 1px 0 rgba(255,245,232,0.55)', color: '#1C130C', textShadow: 'none', fontFamily: serif, fontSize: 19, fontWeight: 700 } }, epingle, h('span', { ref: e => e && e.style.setProperty('text-shadow', 'none', 'important') }, l.proche)),
+        h('button', { onClick: () => chercher(''), 'data-alae': 'proche', style: { width: '100%', minHeight: 54, borderRadius: 27, border: '1px solid rgba(255,232,204,0.45)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, background: 'linear-gradient(180deg,#E3C29B 0%,#C8976A 48%,#A9733F 100%)', boxShadow: '0 10px 24px rgba(182,127,78,0.32), inset 0 1px 0 rgba(255,245,232,0.55)', color: '#1C130C', textShadow: 'none', fontFamily: serif, fontSize: 19, fontWeight: 700 } }, epingle, h('span', { ref: e => e && e.style.setProperty('text-shadow', 'none', 'important') }, l.proche)),
         separateur(losange, '18px 6px'),
-        h('form', { onSubmit: e => { e.preventDefault(); if (rempli) { if (document.activeElement) document.activeElement.blur(); ouvrir(texte); } }, style: { margin: 0, display: 'flex', alignItems: 'center', gap: 9, height: 56, boxSizing: 'border-box', borderRadius: 28, paddingInlineStart: 16, paddingInlineEnd: 6, background: 'rgba(0,0,0,0.55)', border: '1px solid rgba(216,180,138,0.42)', boxShadow: 'inset 0 2px 8px rgba(0,0,0,0.65)' } },
+        h('form', { onSubmit: e => { e.preventDefault(); if (rempli) { if (document.activeElement) document.activeElement.blur(); chercher(texte); } }, style: { margin: 0, display: 'flex', alignItems: 'center', gap: 9, height: 56, boxSizing: 'border-box', borderRadius: 28, paddingInlineStart: 16, paddingInlineEnd: 6, background: 'rgba(0,0,0,0.55)', border: '1px solid rgba(216,180,138,0.42)', boxShadow: 'inset 0 2px 8px rgba(0,0,0,0.65)' } },
           loupe,
           h('input', { type: 'search', enterKeyHint: 'search', value: texte, onChange: e => setTexte(e.target.value), placeholder: l.champ, 'aria-label': l.champ, maxLength: 120, style: { flex: 1, minWidth: 0, height: 44, padding: 0, border: 'none', outline: 'none', WebkitAppearance: 'none', background: 'transparent', color: '#F7E4C8', fontFamily: ui, fontSize: 16, textOverflow: 'ellipsis', textAlign: isAr ? 'right' : 'left' } }),
           h('button', { type: 'submit', disabled: !rempli, 'aria-label': l.chercher, style: { flexShrink: 0, width: 44, height: 44, borderRadius: 22, border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(180deg,#E3C29B,#A9733F)', opacity: rempli ? 1 : 0.40 } }, fleche))),
-      h('div', { style: { flexShrink: 0, textAlign: 'center', fontFamily: ui, fontSize: isAr ? 14 : 11.500, lineHeight: 1.7, color: '#E4CBA9', margin: '16px 0 0', padding: '10px 14px', borderRadius: 18, background: 'rgba(6,6,8,0.62)', textShadow: '0 1px 4px #000' } }, l.note)));
+      h('div', { style: { flexShrink: 0, textAlign: 'center', fontFamily: ui, fontSize: isAr ? 14 : 11.500, lineHeight: 1.7, color: '#E4CBA9', margin: '16px 0 0', padding: '10px 14px', borderRadius: 18, background: 'rgba(6,6,8,0.62)', textShadow: '0 1px 4px #000' } }, (pont ? tr.note : l.note))),
+    panneauListe);
 }
 window.MosqueesScreen = MosqueesScreen;
 /* 14/10 : roue d'heure maison (ALAE) — la fenetre native ne s'ouvre pas partout
