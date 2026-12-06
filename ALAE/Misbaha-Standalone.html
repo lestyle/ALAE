@@ -15257,7 +15257,7 @@ function RamadanScreen({ lang = 'fr' }) {
       ]);
   const cadre = (titre, enfants) => h('div', { style: { position: 'absolute', inset: 0, background: T.bg, overflow: 'hidden', direction: isAr ? 'rtl' : 'ltr' } },
     h(window.SilkBg, { vue: 'sibha' }), /* 30/11 : fond du theme actif (ALAE) */
-    h('div', { style: { position: 'absolute', top: 84, left: 60, right: 60, textAlign: 'center', zIndex: 3, fontFamily: 'Amiri, serif', fontSize: 28, fontWeight: 700, color: '#EDC892', textShadow: '0 0 12px rgba(182,127,78,0.35)', direction: 'rtl' } }, titre),
+    h('div', { style: { position: 'absolute', top: 83, left: 60, right: 60, textAlign: 'center', zIndex: 3, fontFamily: 'Amiri, serif', fontSize: 30, fontWeight: 700, color: '#EDC892', textShadow: '0 0 12px rgba(182,127,78,0.35)', direction: 'rtl' } }, titre),
     h('div', { style: { position: 'absolute', top: 142, left: 14, right: 14, bottom: 24, overflowY: 'auto', WebkitOverflowScrolling: 'touch', zIndex: 2, display: 'flex', flexDirection: 'column', gap: 12, paddingBottom: 20 } }, ...enfants));
   const lien = (t, f) => h('button', { onClick: f, style: { flexShrink: 0, alignSelf: 'center', background: 'none', border: 'none', padding: '6px 10px', cursor: 'pointer', fontFamily: ui, fontSize: isAr ? 15 : 12, textDecoration: 'underline', color: T.textMuted, textShadow: '0 1px 4px #000' } }, t);
   if (vue === 'verrou') return cadre(NOM_NISA, [
@@ -15292,7 +15292,7 @@ function RamadanScreen({ lang = 'fr' }) {
   }
   return h('div', { style: { position: 'absolute', inset: 0, background: T.bg, overflow: 'hidden', direction: isAr ? 'rtl' : 'ltr' } },
     h(window.SilkBg, { vue: 'sibha' }), /* 30/11 : fond du theme actif (ALAE) */
-    h('div', { style: { position: 'absolute', top: 84, left: 60, right: 60, textAlign: 'center', zIndex: 3, fontFamily: 'Amiri, serif', fontSize: 28, fontWeight: 700, color: '#EDC892', textShadow: '0 0 12px rgba(182,127,78,0.35)', direction: 'rtl' } }, MOIS_AR),
+    h('div', { style: { position: 'absolute', top: 83, left: 60, right: 60, textAlign: 'center', zIndex: 3, fontFamily: 'Amiri, serif', fontSize: 30, fontWeight: 700, color: '#EDC892', textShadow: '0 0 12px rgba(182,127,78,0.35)', direction: 'rtl' } }, MOIS_AR),
     h('div', { style: { position: 'absolute', top: 142, left: 14, right: 14, bottom: 24, overflowY: 'auto', WebkitOverflowScrolling: 'touch', zIndex: 2, display: 'flex', flexDirection: 'column', gap: 12, paddingBottom: 20 } },
       petit(statut + (auj.ville ? ' · ' + auj.ville : ''), { textAlign: 'center', color: T.text, fontSize: isAr ? 16 : 12.5, textShadow: '0 1px 4px rgba(0,0,0,0.8)' }),
       ra && ra.etat === 'avant' && carte([
