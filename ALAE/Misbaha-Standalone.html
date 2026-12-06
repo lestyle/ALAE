@@ -5000,7 +5000,7 @@ function CompteurV1({
       flexDirection: 'column',
       pointerEvents: 'none',
       zIndex: 4,
-      background: 'radial-gradient(circle closest-side, rgba(8,6,4,0.8) 0 49%, rgba(8,6,4,0.55) 52%, rgba(8,6,4,0) 55%)'
+      background: 'none'
     }
   }, /*#__PURE__*/React.createElement("div", {
     key: t.pulse,
@@ -5830,19 +5830,20 @@ function Chapelet({
   const [_twGo, _setTwGo] = React.useState(false); /* 21/10 : les 2 perles partent du tas puis roulent vers le regard (transition, sans variables CSS) */
   React.useEffect(() => { if (!(_rest && !_laying)) { _setTwGo(false); return; } _setTwGo(false); let r2; const r1 = requestAnimationFrame(() => { r2 = requestAnimationFrame(() => _setTwGo(true)); }); return () => { cancelAnimationFrame(r1); cancelAnimationFrame(r2); }; }, [_rest, _laying, dhikrId]);
   React.useEffect(() => { if (!_laying) return; const t = setTimeout(() => _layTick(x => x + 1), 3900 - (Date.now() - _layT.current) + 30); return () => clearTimeout(t); }, [_laying]);
+  /* disposition exacte de la niyya : [x, y, taille] releves sur l'ecran niyya */
+  const _niyya = (i) => { const q = [[225.6,628.1,0.755],[227.5,629.2,0.755],[270.5,619.7,0.755],[282.7,619.5,0.755],[209.5,618.9,0.755],[297.5,618.7,0.755],[314.7,621.7,0.755],[255.5,625.4,0.755],[267.2,619.1,0.755],[299.9,660.1,1.35],[267.4,629.0,0.755],[265.8,626.5,0.755],[304.6,618.5,0.755],[284.6,624.1,0.755],[224.9,624.6,0.755],[278.7,623.0,0.755],[187.7,619.5,0.755],[190.0,622.8,0.755],[212.0,622.7,0.755],[156.7,620.2,0.755],[149.3,624.8,0.755],[177.2,657.2,1.191],[156.7,626.3,0.755],[119.9,626.9,0.755],[144.9,627.0,0.755],[129.7,622.5,0.755],[186.1,618.3,0.755],[154.0,629.0,0.755],[93.2,624.8,0.755],[174.6,620.9,0.755],[173.1,627.9,0.755],[187.9,624.0,0.755],[160.4,619.0,0.755]][i % 33]; return { x: q[0], y: q[1], z: q[2] }; };
   const _pile = (i) => {
     /* 21/10 : disposition reprise de la photo choisie par ALAE (sibha cassee), vue de face : 8 perles encore sur le fil pres du pompon, les autres eparpillees (ALAE). */
     /* 29/11 : disposition au sol validee par ALAE (perles reunies au milieu, un peu espacees, 2 un peu a l'ecart). */
     const T = [[134.3, 669.4],[149.4, 672.1],[170.8, 668.2],[186.0, 670.8],[199.8, 669.6],[215.1, 671.3],[232.7, 670.9],[249.1, 666.7],[265.5, 666.8],[113.9, 682.3],[132.4, 688.5],[147.7, 689.0],[161.1, 686.3],[186.3, 690.8],[199.5, 688.5],[217.3, 689.1],[231.3, 685.8],[253.3, 689.4],[272.7, 686.7],[286.0, 686.9],[103.1, 715.6],[133.4, 703.4],[150.2, 707.5],[172.6, 706.1],[189.1, 705.5],[205.3, 706.5],[222.8, 707.5],[247.3, 702.9],[261.4, 707.4],[298.1, 712.4],[161.1, 686.3],[186.3, 690.8],[199.5, 688.5]];
-    const q = T[i % T.length];
-    return { x: q[0], y: q[1] };
+    return _niyya(i);
   };
   const _pileStyle = (b, i) => {
     if (style !== 'fullRing') return {};
     const Z = [1.01, 1.01, 1.01, 1.01, 1.01, 1.01, 1.01, 1.01, 1.01, 1.1, 1.1, 1.1, 1.1, 1.1, 1.1, 1.1, 1.1, 1.1, 1.1, 1.1, 1.15, 1.15, 1.15, 1.15, 1.15, 1.15, 1.15, 1.15, 1.15, 1.15];
-    const p = _pile(i), z = Z[i] || 1, v = { '--px': (p.x - b.x) + 'px', '--py': (p.y - b.y) + 'px', '--zs': z, transformBox: 'fill-box', transformOrigin: 'center' };
+    const p = _pile(i), z = p.z, v = { '--px': (p.x - b.x) + 'px', '--py': (p.y - b.y) + 'px', '--zs': z, transformBox: 'fill-box', transformOrigin: 'center' };
     if (_rising) return Object.assign(v, { animation: `beadRiseSol 2.6s cubic-bezier(.45,.05,.25,1) ${(positions.length - i) * 0.03}s both` });
-    const _cache = i >= 30; /* 29/11 : 30 perles visibles au sol */
+    const _cache = i >= 33; /* 29/11 : 30 perles visibles au sol */
     const _sol = `translate(${p.x - b.x}px, ${p.y - b.y}px) scale(${z})`;
     if (_laying) return Object.assign(v, { transform: _sol, transition: 'none', animation: `beadLaySol 2.6s linear ${i * 0.012}s both` }, _cache ? { opacity: 0 } : null);
     if (_rest) return Object.assign(v, { transform: _sol, transition: 'none' }, _cache ? { opacity: 0 } : null);
@@ -6132,7 +6133,7 @@ function Chapelet({
     /* 21/10 : sibha cassee (photo Gemini choisie par ALAE) posee en bas au repos ; s'efface quand le chapelet se releve. */
     key: 'sibhaCassee', href: window.ALAE_PLAT ? 'sibha-cassee.png' : 'assets/sibha-cassee.png', x: 21, y: 606, width: 360, height: 186, preserveAspectRatio: 'xMidYMid meet', /* 21/10 : nouvelle photo fond noir, fondue dans le fond par 'screen' (ALAE). */ /* 21/10 : photo fond blanc redressee de face, perles rondes, lueur comme les perles de l'app (ALAE). */
     style: { filter: 'brightness(1.08) saturate(1.1)', opacity: _rest && !_laying ? 1 : 0, transition: _rest ? 'opacity 1s ease' : 'opacity 0.5s ease', pointerEvents: 'none' } /* 21/10 : disparait des le 1er tap, revient apres la chute (ALAE). */
-  }), style === 'fullRing' && _rest && /*#__PURE__*/React.createElement("g", { key: 'filCasse', style: _laying ? { animation: 'filFall 2.6s linear 0.2s both' } /* 17/11 : meme vitesse et meme depart que les perles (ALAE) */ : null } /* 22/10 : le fil tombe avec les perles, meme rythme (ALAE). */ /* 22/10 : le fil reste cache pendant toute la chute, puis apparait en fondu une fois les perles posees (ALAE). */ /* 21/10 : le fil apparait apres la chute des perles (ALAE). */ /* 21/10 : vue de face, moins ecrasee (ALAE). */, /* 21/10 : cordon torsade casse, comme la photo (ALAE). */
+  }), false && /*#__PURE__*/React.createElement("g", { key: 'filCasse', style: _laying ? { animation: 'filFall 2.6s linear 0.2s both' } /* 17/11 : meme vitesse et meme depart que les perles (ALAE) */ : null } /* 22/10 : le fil tombe avec les perles, meme rythme (ALAE). */ /* 22/10 : le fil reste cache pendant toute la chute, puis apparait en fondu une fois les perles posees (ALAE). */ /* 21/10 : le fil apparait apres la chute des perles (ALAE). */ /* 21/10 : vue de face, moins ecrasee (ALAE). */, /* 21/10 : cordon torsade casse, comme la photo (ALAE). */
     ['M 178.5 645.8 C 179.9 646.1 185.0 646.2 187.2 647.8 C 189.4 649.3 192.2 652.6 191.9 655.1 C 191.6 657.6 185.4 659.5 185.2 662.5 C 185.0 665.5 187.7 670.3 190.6 673.2 C 193.5 676.1 197.9 679.1 202.6 679.9 C 207.3 680.7 213.2 678.0 218.7 678.2 C 224.2 678.4 230.1 681.0 235.4 681.2 C 240.7 681.4 244.8 679.1 250.4 679.2 C 256.0 679.3 262.8 681.8 268.8 681.9 C 274.8 682.0 281.5 679.0 286.2 679.9 C 290.9 680.8 296.1 684.4 296.9 687.2 C 297.7 690.0 294.3 694.8 290.9 696.6 C 287.4 698.4 282.0 697.9 276.2 697.9 C 270.4 697.9 262.8 696.9 256.1 696.9 C 249.4 696.9 242.7 697.9 236.1 697.9 C 229.5 697.9 222.0 696.0 216.7 696.6 C 211.3 697.2 205.7 699.0 204.0 701.3 C 202.3 703.6 203.6 708.1 206.6 710.6 C 209.6 713.1 216.2 715.5 222.0 716.0 C 227.8 716.5 235.7 712.8 241.4 713.3 C 247.1 713.8 252.8 717.4 256.1 718.7 C 259.5 720.0 260.6 720.9 261.5 721.3','M 113.0 661.1 C 111.8 661.9 107.3 663.6 105.6 665.8 C 103.9 668.0 102.1 672.0 102.9 674.5 C 103.7 677.0 106.5 679.4 110.3 680.5 C 114.1 681.6 119.9 681.5 125.7 681.2 C 131.5 680.9 138.8 678.9 145.1 678.9 C 151.4 678.9 157.7 681.3 163.8 681.5 C 169.9 681.7 177.4 681.3 181.9 679.9 C 186.4 678.5 189.2 674.3 190.6 673.2'].map((d, k) => [React.createElement("path", { key: 'c' + k, d, fill: "none", stroke: "#2A1406", strokeWidth: 0.95, strokeLinecap: "round", opacity: 0.55, transform: 'translate(0 0.7)' }), React.createElement("path", { key: 'l' + k, d, fill: "none", stroke: "#E2A06E", strokeWidth: 0.75, strokeLinecap: "round", opacity: 0.9 }), React.createElement("path", { key: 't' + k, d, fill: "none", stroke: "#FFE0BE", strokeWidth: 0.28, strokeLinecap: "round", opacity: 0.55 })])), false && /*#__PURE__*/React.createElement("g", { key: 'filDerriere' }, _filStroke(_filD(_filPts()), 'all'), (() => { const P = _filPts(), e = P[P.length - 1]; return [/* bout coupe effiloche */ ...[[-4, -3], [3, -5], [5, 1]].map(([dx, dy], z) => /*#__PURE__*/React.createElement("path", { key: 'fr' + z, d: 'M ' + e.x + ' ' + e.y + ' l ' + dx + ' ' + dy, stroke: "#D6A15C", strokeWidth: 0.5, strokeLinecap: "round", opacity: 0.8 })),
     /* 2e morceau de fil dechire, seul, a droite */ ..._filStroke('M 305.3 663.9 Q 324 690 314 711 Q 302 728 291 712 Q 284 696 292.4 666.9', 'p2') /* 22/10 : boucle de fil entre 2 perles, les 2 bouts caches derriere elles (ALAE). */ /* 22/10 : extremite tournee vers une perle (ALAE). */,
     ...[].map(([dx, dy], z) => /* 22/10 : bout cache derriere la perle, plus de franges visibles (ALAE). */ /*#__PURE__*/React.createElement("path", { key: 'fq' + z, d: 'M ' + (z < 2 ? '292 724' : '298 677') + ' l ' + dx + ' ' + dy, stroke: "#D6A15C", strokeWidth: 0.5, strokeLinecap: "round", opacity: 0.8 }))]; })()), (style === 'fullRing' || style === 'full' || style === 'perimeter') && positions.map((p, i) => {
@@ -6758,7 +6759,7 @@ function Chapelet({
     const _silk = String(window.ALAE_SILK || ''), _imgT = true; /* 26/10 : pompon sculpte pour TOUS les themes (ALAE). */
     /* ═══ VERROUILLE — 26/10/2026. Pompon themes noirs valide par ALAE. NE PLUS MODIFIER sans demande explicite. ═══ */ /* 26/10 : themes noirs (al-Akmam, Mudhammatan) -> pompon sculpte en spirale (cordon enroule creme/miel/brun) + franges miel oeil-de-tigre, plus petit (ALAE). */
     if (_imgT) { const Y = (k) => y0 + k, sp = `M ${x} ${Y(10)} C ${x + 20} ${Y(20)} ${x + 21} ${Y(36)} ${x} ${Y(44)} C ${x - 21} ${Y(52)} ${x - 21} ${Y(68)} ${x} ${Y(76)} C ${x + 21} ${Y(84)} ${x + 20} ${Y(99)} ${x + 2} ${Y(106)} C ${x - 8} ${Y(110)} ${x - 3} ${Y(118)} ${x} ${Y(124)}`, fr = []; for (let k = 0; k < 44; k++) { const u = k / 43 - 0.5, ex = x + u * 15 + Math.sin(k * 2.3) * 0.8, ey = Y(196) + Math.sin(k * 1.7) * 2.5 - Math.abs(u) * 4; fr.push(React.createElement("path", { key: 'fr' + k, d: `M ${x + u * 9} ${Y(128)} Q ${x + u * 12} ${Y(160)} ${ex} ${ey}`, stroke: 'url(#tsFrG)', strokeWidth: k % 3 ? 0.9 : 1.2, fill: 'none', strokeLinecap: 'round', opacity: 0.92 })); }
-      return React.createElement("g", { key: 'tasselWrap', transform: `translate(${x} ${y0}) scale(0.35) translate(${-x} ${-y0})` }, React.createElement("g", { key: 'tassel', style: ts }, React.createElement("g", { key: 'sw' + count, style: sw }, React.createElement("g", null, React.createElement("animateTransform", { attributeName: "transform", type: "rotate", values: `-3 ${x} ${y0};3 ${x} ${y0};-3 ${x} ${y0}`, dur: "6.5s", repeatCount: "indefinite" }),
+      return React.createElement("g", { key: 'tasselWrap', style: { opacity: _rest ? 0 : 1, transition: 'opacity 0.6s' }, transform: `translate(${x} ${y0}) scale(0.35) translate(${-x} ${-y0})` }, React.createElement("g", { key: 'tassel', style: ts }, React.createElement("g", { key: 'sw' + count, style: sw }, React.createElement("g", null, React.createElement("animateTransform", { attributeName: "transform", type: "rotate", values: `-3 ${x} ${y0};3 ${x} ${y0};-3 ${x} ${y0}`, dur: "6.5s", repeatCount: "indefinite" }),
         React.createElement("defs", null, React.createElement("linearGradient", { id: 'tsSpG', gradientUnits: 'userSpaceOnUse', x1: 0, y1: Y(8), x2: 0, y2: Y(126) }, [['0', '#F5C677'], ['0.14', '#D9963F'], ['0.3', '#A8651F'], ['0.46', '#4A2808'], ['0.6', '#C47A2C'], ['0.74', '#F0B25E'], ['0.88', '#7A4212'], ['1', '#3A1F06']] /* 01/11 : pompon couleur perle oeil-de-tigre (ALAE). */.map(([o, c], i) => React.createElement("stop", { key: i, offset: o, stopColor: c }))), React.createElement("linearGradient", { id: 'tsFrG', gradientUnits: 'userSpaceOnUse', x1: 0, y1: Y(128), x2: 0, y2: Y(198) }, [['0', '#F2B866'], ['0.45', '#C47A2C'], ['0.75', '#8A4A16'], ['1', '#4A2808']].map(([o, c], i) => React.createElement("stop", { key: i, offset: o, stopColor: c })))),
         React.createElement("line", { x1: x, y1: y0, x2: x, y2: Y(30), stroke: '#B9792C', strokeWidth: 1.1 }), /* 26/10 : petite boule puis moyenne oeil-de-tigre en tete du pompon (ALAE). */
         React.createElement("circle", { cx: x + 0.5, cy: Y(9) + 1.2, r: 4.2, fill: 'rgba(0,0,0,0.4)', style: { filter: 'blur(1px)' } }), React.createElement("circle", { cx: x, cy: Y(9), r: 4, fill: `url(#tiger-${style}-2)` }), React.createElement("ellipse", { cx: x - 1.2, cy: Y(7.6), rx: 1.4, ry: 0.8, fill: 'rgba(255,240,210,0.55)' }),
@@ -12502,7 +12503,7 @@ function PrayerScreen({
       position: 'absolute',
       inset: -10,
       borderRadius: '50%',
-      background: 'radial-gradient(circle, rgba(8,6,4,0.92) 0%, rgba(8,6,4,0.62) 56%, transparent 78%)',
+      background: 'radial-gradient(circle, rgba(8,6,4,0.2) 0%, rgba(8,6,4,0.3) 56%, transparent 78%)',
       pointerEvents: 'none'
     }
   }), /*#__PURE__*/React.createElement("div", {
@@ -12516,13 +12517,13 @@ function PrayerScreen({
       pointerEvents: 'none',
       zIndex: 0
     }
-  }), /*#__PURE__*/React.createElement("div", {
+  }), React.createElement("div", { style: { position: "absolute", inset: 0, borderRadius: "50%", boxShadow: "0 0 12px rgba(205,127,50,0.6), 0 0 24px rgba(184,115,51,0.35)", pointerEvents: "none" } }), /*#__PURE__*/React.createElement("div", {
     style: {
       position: 'absolute',
       inset: 0,
       borderRadius: '50%',
       padding: 3,
-      background: 'conic-gradient(from 0deg,#E8B97A,#C98A2E,#CD7F32,#B87333,#8B5A2B,#CD7F32,#E0A85C,#B87333,#A9651F,#D9A03E,#E8B97A)',
+      background: 'conic-gradient(from 0deg,#E8B97A,#C98A2E,#CD7F32,#B87333,#8B5A2B,#CD7F32,#E0A85C,#B87333,#A9651F,#D9A03E,#E8B97A)', WebkitMask: 'radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px))', mask: 'radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px))',
       boxShadow: '0 0 12px rgba(205,127,50,0.6), 0 0 24px rgba(184,115,51,0.35), inset 0 0 14px rgba(224,168,92,0.45)',
       animation: 'alaeRingSpin 9s linear infinite'
     }
@@ -12531,7 +12532,7 @@ function PrayerScreen({
       position: 'absolute',
       inset: 3,
       borderRadius: '50%',
-      background: 'radial-gradient(circle at 50% 42%, #18120b 0%, #0b0907 72%)',
+      background: 'radial-gradient(circle at 50% 42%, rgba(24,18,11,0.55) 0%, rgba(11,9,7,0.62) 72%)', /* 06/12 : moins de noir (ALAE) */
       pointerEvents: 'none'
     }
   }), /*#__PURE__*/React.createElement("div", {
@@ -12548,7 +12549,7 @@ function PrayerScreen({
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      fontFamily: isAr ? MUSHAF_FONT : '"DM Serif Display","Cormorant Garamond",serif',
+      fontFamily: isAr ? 'ArefRuqaa' : '"DM Serif Display","Cormorant Garamond",serif',
       fontSize: isAr ? 34 : 24,
       fontWeight: isAr ? 400 : 500,
       background: 'none',
@@ -12567,7 +12568,7 @@ function PrayerScreen({
       overflow: 'visible',
       whiteSpace: 'nowrap'
     }
-  }, isAr ? PRAYER_AR_MUSHAF[nextIdx] : labels[nextIdx]), /*#__PURE__*/React.createElement(PrayerPhaseIcon, {
+  }, isAr ? PRAYER_AR_MUSHAF[nextIdx].replace(/[\u064B-\u065F\u06E1]/g,'').replace('\u0671','\u0627') /* 06/12 : lettres seules, Aref Ruqaa (ALAE) */ : labels[nextIdx]), /*#__PURE__*/React.createElement(PrayerPhaseIcon, {
     phase: PHASE[nextIdx],
     size: 22,
     color: T.goldLight
@@ -12637,7 +12638,7 @@ function PrayerScreen({
         gap: 13,
         padding: '10px 15px', /* 26/10 : lignes de nouveau allongees jusqu'en bas, comme avant (ALAE). */
         borderRadius: 14,
-        background: isNext ? 'rgba(70,44,14,0.93)' : 'rgba(7,8,14,0.88)',
+        background: isNext ? 'rgba(70,44,14,0.76)' : 'rgba(7,8,14,0.64)',
         border: isNext ? T.bordProchain : `0.5px solid ${T.hairline}`,
         boxShadow: isNext ? T.lueurProchain : '0 4px 14px rgba(0,0,0,0.3)',
         backdropFilter: 'blur(3px)',
@@ -14956,7 +14957,7 @@ function DefisScreen({ lang = 'fr' }) {
   return h("div", { style: { position: 'absolute', inset: 0, background: T.bg, overflow: 'hidden', direction: isAr ? 'rtl' : 'ltr' } },
     h(window.SilkBg, { opacity: 0.9, vue: 'historique' }),
     h("div", { style: { position: 'absolute', top: 84, left: 0, right: 0, textAlign: 'center', zIndex: 3, fontFamily: 'Amiri, serif', fontSize: 23, fontWeight: 700, color: T.text, textShadow: '0 0 10px rgba(216,138,62,0.35)' } }, L.titre),
-    h("div", { style: { position: 'absolute', top: 134, left: 14, right: 14, bottom: 24, overflowY: 'auto', WebkitOverflowScrolling: 'touch', zIndex: 2, display: 'flex', flexDirection: 'column', gap: 14, paddingBottom: 20 } }, liste.map(carte)),
+    h("div", { style: { position: 'absolute', top: 'calc(var(--sat, env(safe-area-inset-top, 0px)) + 128px)', left: 14, right: 14, bottom: 24, overflowY: 'auto', WebkitOverflowScrolling: 'touch', zIndex: 2, display: 'flex', flexDirection: 'column', gap: 14, paddingBottom: 20 } }, liste.map(carte)),
     info && h("div", { onClick: () => setInfo(false), style: { position: 'absolute', inset: 0, zIndex: 300, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 22 } },
       h("div", { onClick: e => e.stopPropagation(), style: { width: '100%', maxHeight: '80%', overflowY: 'auto', borderRadius: 20, padding: '22px 20px 18px', background: 'linear-gradient(165deg, rgba(28,20,11,0.97), rgba(10,8,5,0.97))', border: '0.5px solid rgba(232,185,122,0.45)', boxShadow: '0 18px 44px rgba(0,0,0,0.6)', display: 'flex', flexDirection: 'column', gap: 12, direction: isAr ? 'rtl' : 'ltr' } },
         h("div", { style: { textAlign: 'center', fontFamily: 'Amiri, serif', fontSize: 21, fontWeight: 700, color: T.goldLight } }, AIDE.titre),
@@ -15648,6 +15649,46 @@ window.ALAE_SERIES = [
   {id:'soir', ar:'سلسلة المساء', fr:'Série du soir', en:'Evening series', tur: "Akşam serisi", ind: "Seri petang", etapes:[{d:'hasbiya',n:7},{d:'istighfar',n:100},{d:'salat',n:10}]},
   {id:'nuit', ar:'قبل النوم', fr:'Avant de dormir', en:'Before sleep', tur: "Uyumadan önce", ind: "Sebelum tidur", etapes:[{d:'subhan',n:33},{d:'hamd',n:33},{d:'akbar',n:34}]}
 ];
+/* 06/12 : « Apres la priere » en style mihrab (valide par ALAE). Les 33 perles sont
+   copiees du vrai Chapelet (cache) puis posees le long de l'arche. */
+function ArcheMihrab({ allumees, bas }) {
+  const h = React.createElement;
+  const src = React.useRef(null), fil = React.useRef(null), cible = React.useRef(null);
+  React.useEffect(() => {
+    let essai = 0, raf = 0;
+    const poser = () => {
+      if (!src.current || !fil.current || !cible.current) return;
+      const perles = src.current.querySelectorAll('g[data-bead]');
+      if (!perles.length) { if (essai++ < 60) raf = requestAnimationFrame(poser); return; }
+      const g0 = cible.current, L = fil.current.getTotalLength(), N = 33, NS = 'http://www.w3.org/2000/svg';
+      while (g0.firstChild) g0.removeChild(g0.firstChild);
+      for (let i = 0; i < N; i++) {
+        const m = perles[i % perles.length], pt = fil.current.getPointAtLength(L * i / (N - 1));
+        if (i === allumees - 1) {
+          const halo = document.createElementNS(NS, 'circle');
+          halo.setAttribute('cx', pt.x); halo.setAttribute('cy', pt.y); halo.setAttribute('r', 15);
+          halo.setAttribute('fill', 'rgba(255,214,140,0.45)'); halo.style.filter = 'blur(4px)';
+          g0.appendChild(halo);
+        }
+        const g = document.createElementNS(NS, 'g');
+        g.setAttribute('transform', 'translate(' + pt.x + ' ' + pt.y + ') scale(1.12) translate(' + (-m.getAttribute('data-bx')) + ' ' + (-m.getAttribute('data-by')) + ')');
+        g.style.opacity = i < allumees ? 1 : 0.42;
+        g.appendChild(m.cloneNode(true));
+        g0.appendChild(g);
+      }
+    };
+    poser();
+    return () => cancelAnimationFrame(raf);
+  }, [allumees, bas]);
+  return h(React.Fragment, null,
+    h("div", { ref: src, "aria-hidden": true, style: { position: 'absolute', left: 0, top: 0, width: 402, height: 874, opacity: 0, pointerEvents: 'none' } },
+      h(Chapelet, { count: 33, target: 33, y: 0, style: 'fullRing', dhikrId: 'serie' })),
+    h("svg", { width: 402, height: 874, viewBox: '0 0 402 874', style: { position: 'absolute', left: '50%', marginLeft: -201, top: 0, zIndex: 2, overflow: 'visible', pointerEvents: 'none' } },
+      h("path", { d: 'M48 ' + bas + ' L48 432 C48 350 156 330 201 266 C246 330 354 350 354 432 L354 ' + bas + ' Q354 ' + (bas + 12) + ' 342 ' + (bas + 12) + ' L60 ' + (bas + 12) + ' Q48 ' + (bas + 12) + ' 48 ' + bas + ' Z', fill: 'rgba(14,10,6,0.46)' }),
+      h("path", { ref: fil, d: 'M354 ' + (bas - 4) + ' L354 432 C354 350 246 330 201 266 C156 330 48 350 48 432 L48 ' + (bas - 4), fill: 'none', stroke: 'rgba(232,185,122,0.55)', strokeWidth: 1.2 }),
+      h("path", { d: 'M68 ' + (bas - 8) + ' L68 438 C68 368 162 346 201 294 C240 346 334 368 334 438 L334 ' + (bas - 8) + ' Z', fill: 'none', stroke: 'rgba(232,185,122,0.32)', strokeWidth: 0.8 }),
+      h("g", { ref: cible })));
+}
 function SeriesScreen({ lang = 'fr' }) {
   const T = window.THEME;
   const h = React.createElement;
@@ -15698,6 +15739,25 @@ function SeriesScreen({ lang = 'fr' }) {
       } else if (navigator.vibrate) try { navigator.vibrate(10); } catch (x) {}
       majEtat(s.id, { step: st, count: c });
     };
+    if (s.id === 'salat') {
+      const court = window.innerHeight < 760; /* petits iPhone : les boutons restent visibles */
+      const police = isAr ? 'Amiri, serif' : ui;
+      const pilule = (txt, onClick, cle) => h("button", { key: cle, onClick, style: { minWidth: 128, padding: '8px 18px 10px', borderRadius: 24, border: '1px solid rgba(208,138,79,0.75)', background: 'rgba(14,10,6,0.66)', color: '#FFE2AE', fontFamily: police, fontSize: isAr ? 17 : 13, cursor: 'pointer' } }, txt);
+      return fond(titre(nomDe(s)),
+        h("div", { style: { position: 'absolute', top: 150, left: 12, right: 12, zIndex: 3, display: 'flex', justifyContent: 'center', gap: 8, rowGap: 8, direction: 'rtl', flexWrap: 'wrap' } },
+          s.etapes.map((x, i) => h("div", { key: i, style: { padding: '5px 13px', borderRadius: 18, fontFamily: 'Amiri, serif', fontSize: 14.5, whiteSpace: 'nowrap', color: i < e.step || fini ? '#1A1410' : i === e.step ? '#FFE9B8' : 'rgba(255,240,212,0.78)', background: i < e.step || fini ? 'linear-gradient(180deg,' + T.goldLight + ',' + T.gold + ')' : 'rgba(14,10,6,0.62)', border: i === e.step && !fini ? '1px solid ' + T.goldLight : '1px solid rgba(232,200,140,0.22)' } }, dk(x.d).ar + ' ×' + x.n))),
+        h(ArcheMihrab, { allumees: fini ? 33 : Math.round(33 * e.count / et.n), bas: court ? 646 : 726 }),
+        h("button", { onClick: taper, "aria-label": "compter", style: { position: 'absolute', top: court ? 326 : 340, left: 66, right: 66, height: court ? 326 : 390, zIndex: 3, padding: 0, border: 'none', background: 'transparent', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: court ? 0 : 6, cursor: fini ? 'default' : 'pointer', WebkitTapHighlightColor: 'transparent' } },
+          h("div", { style: { fontFamily: 'Amiri, serif', fontSize: fini && !isAr ? 24 : 34, lineHeight: 1.7, color: '#FFF4DC', direction: fini && !isAr ? 'ltr' : 'rtl', textShadow: '0 2px 8px rgba(0,0,0,0.8)' } }, fini ? L.fini : dk(et.d).ar),
+          h("div", { style: { color: T.goldLight, fontSize: 13, letterSpacing: 10, marginRight: -10 } }, '◆◆◆'),
+          h("div", { style: { fontFamily: '"Cormorant Garamond",serif', fontWeight: 500, fontSize: court ? 86 : 106, lineHeight: court ? 1.05 : 1.15, direction: 'ltr', padding: '0 6px', backgroundImage: 'linear-gradient(135deg, #8C571A 0%, #F2C77A 34%, #FFFAE6 62%, #D99426 100%)', /* 06/12 : meme chiffre que l'heure du widget (« or classique ») */ WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent', filter: 'drop-shadow(0 3px 8px rgba(0,0,0,0.8))' } }, fini ? '✓' : String(e.count).padStart(2, '0')),
+          !fini && h("div", { style: { fontFamily: police, fontSize: 16, color: 'rgba(255,240,212,0.82)', direction: isAr ? 'rtl' : 'ltr' } }, (isAr ? 'من ' : '/ ') + et.n),
+          !fini && h("div", { style: { fontFamily: police, fontSize: isAr ? 14 : 11, color: T.goldLight, direction: isAr ? 'rtl' : 'ltr', marginTop: court ? 0 : 8 } }, L.etape + ' ' + (e.step + 1) + ' / ' + s.etapes.length),
+          !fini && e.count === 0 && e.step === 0 && h("div", { style: { fontFamily: police, fontSize: isAr ? 13 : 10, color: 'rgba(255,240,212,0.7)' } }, L.toucher)),
+        h("div", { style: { position: 'absolute', top: court ? 678 : 770, left: 20, right: 20, zIndex: 4, display: 'flex', justifyContent: 'center', gap: 14, direction: isAr ? 'rtl' : 'ltr' } },
+          fini ? [pilule(L.encore, () => majEtat(s.id, null), 'a'), pilule(L.retour, () => setRun(null), 'b')]
+               : [pilule(L.reset, () => majEtat(s.id, { step: e.step, count: 0 }), 'a'), pilule(L.quitter, () => setRun(null), 'b')]));
+    }
     const pct = fini ? 1 : e.count / et.n;
     const R = 104, C = 2 * Math.PI * R;
     return fond(titre(nomDe(s)),
@@ -16642,7 +16702,9 @@ function DuaaScreen({
     if (navigator.vibrate) try {
       navigator.vibrate(10);
     } catch (e2) {}
-    const text = `${duaa.ar}\n\n${duaa[lang] || duaa.fr}\n— آلَاء\n\n📲 حمّل تطبيق آلاء:\nhttps://www.lestyle.be/alaeApp`;
+    /* 06/12 : en arabe duaa[lang] EST duaa.ar, le dou'a partait deux fois. */
+    const lien = '📲 حمّل تطبيق آلاء:\nhttps://www.lestyle.be/alaeApp';
+    const text = `${duaa.ar}\n\n${isAr ? '' : (duaa[lang] || duaa.fr) + '\n'}— آلَاء\n\n${lien}`;
     const okMsg = isAr ? 'تمّت المشاركة' : lang === 'fr' ? 'Partagé' : lang === 'tur' ? "Paylaşıldı" : lang === 'ind' ? "Dibagikan" : 'Shared';
     const copyMsg = isAr ? 'تمّ نسخ الدعاء' : lang === 'fr' ? "Dou'a copié" : lang === 'tur' ? "Kopyalandı" : lang === 'ind' ? "Disalin" : 'Copied';
     const toast = m => {
@@ -16659,6 +16721,25 @@ function DuaaScreen({
           ref: duaa.ref,
           lang
         });
+        const pont = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.alae;
+        if (blob && pont) {
+          /* 06/12 : sur iOS l'image part par le pont Swift, comme la carte du matin.
+             Le dou'a est deja dans l'image : on n'ajoute que le lien. */
+          const dataURL = await new Promise(res => {
+            const fr = new FileReader();
+            fr.onload = () => res(fr.result);
+            fr.onerror = () => res(null);
+            fr.readAsDataURL(blob);
+          });
+          if (dataURL) {
+            pont.postMessage({
+              type: 'shareImage',
+              text: lien,
+              image: dataURL
+            });
+            return;
+          }
+        }
         if (blob) {
           const file = new File([blob], 'alae-doua.png', {
             type: 'image/png'
@@ -17125,7 +17206,7 @@ window.ASMA_NAMES = [
 {n:10,ar:"الْمُتَكَبِّر",tr:"Al-Mutakabbir",mar:"المتكبر المتعالي عن صفات الخلق",fr:"Le Suprême, le Majestueux",en:"The Supreme, The Majestic", tur: "Yüce, Azametli", ind: "Maha Agung, Maha Mulia",duaaFr:"Ya Moutakabbir, éloigne de moi l'orgueil et préserve-moi de l'injustice.",duaaEn:"Ya Mutakabbir, keep arrogance away from me and protect me from injustice.",duaaTur:"Yâ Mütekebbir, kibri benden uzaklaştır ve beni zulümden koru.",duaaInd:"Ya Mutakabbir, jauhkanlah kesombongan dariku dan lindungilah aku dari kezaliman.",duaaAr:"يا متكبر، طهّر قلبي من الكبر واجعلني متواضعًا لك."},
 {n:11,ar:"الْخَالِق",tr:"Al-Khaliq",mar:"الخالق الموجِد لكل شيء من عدم",fr:"Le Créateur",en:"The Creator", tur: "Yaratıcı", ind: "Maha Pencipta",duaaFr:"Ya Khaliq, façonne en moi un comportement noble et accorde-moi le bien.",duaaEn:"Ya Khaliq, shape noble conduct in me and grant me what is good.",duaaTur:"Yâ Hâlik, bende asil bir ahlak oluştur ve bana hayır ihsan et.",duaaInd:"Ya Khaliq, bentuklah dalam diriku akhlak yang mulia dan anugerahkanlah kebaikan kepadaku.",duaaAr:"يا خالق، أصلح خلقي وخُلقي، وبارك لي في حياتي."},
 {n:12,ar:"الْبَارِئ",tr:"Al-Bari'",mar:"البارئ المبدع للخلق على غير مثال",fr:"Le Producteur, le Novateur",en:"The Originator, The Maker", tur: "Yoktan Var Eden", ind: "Maha Pembuat",duaaFr:"Ya Bari', harmonise ma vie et facilite-moi chaque entreprise.",duaaEn:"Ya Bari', bring harmony to my life and make every endeavour easy for me.",duaaTur:"Yâ Bâri', hayatımı ahenkli kıl ve her işimi kolaylaştır.",duaaInd:"Ya Bari', selarasakanlah hidupku dan mudahkanlah setiap urusanku.",duaaAr:"يا بارئ، أبرئ قلبي من كل مرض، وصدري من كل هم."},
-{n:13,ar:"الْمُصَوِّر",tr:"Al-Musawwir",mar:"المصوّر الذي أعطى كل شيء صورته",fr:"Le Formateur",en:"The Fashioner of Forms", tur: "Şekil Veren", ind: "Maha Pembentuk Rupa",duaaFr:"Ya Moussawwir, embellit mon caractère comme Tu as embelli ma création.",duaaEn:"Ya Musawwir, beautify my character as You have beautified my creation.",duaaTur:"Yâ Musavvir, yaratılışımı güzelleştirdiğin gibi ahlakımı da güzelleştir.",duaaInd:"Ya Musawwir, indahkanlah akhlakku sebagaimana Engkau telah memperindah penciptaanku.",duaaAr:"يا مصور، حسّن خُلقي كما حسّنت خَلقي."},
+{n:13,ar:"الْمُصَوِّر",tr:"Al-Musawwir",mar:"المصوّر الذي أعطى كل شيء صورته",fr:"Le Formateur",en:"The Fashioner of Forms", tur: "Şekil Veren", ind: "Maha Pembentuk Rupa",duaaFr:"Ya Moussawwir, embellis mon caractère comme Tu as embelli ma création.",duaaEn:"Ya Musawwir, beautify my character as You have beautified my creation.",duaaTur:"Yâ Musavvir, yaratılışımı güzelleştirdiğin gibi ahlakımı da güzelleştir.",duaaInd:"Ya Musawwir, indahkanlah akhlakku sebagaimana Engkau telah memperindah penciptaanku.",duaaAr:"يا مصور، حسّن خُلقي كما حسّنت خَلقي."},
 {n:14,ar:"الْغَفَّار",tr:"Al-Ghaffar",mar:"الغفار الكثير المغفرة",fr:"Le Grand Pardonneur",en:"The All-Forgiving", tur: "Çok Bağışlayan", ind: "Maha Pengampun",duaaFr:"Ya Ghaffar, pardonne mes péchés passés, présents et futurs.",duaaEn:"Ya Ghaffar, forgive my past, present and future sins.",duaaTur:"Yâ Gaffâr, geçmiş, şimdiki ve gelecek günahlarımı bağışla.",duaaInd:"Ya Ghaffar, ampunilah dosa-dosaku yang lalu, sekarang, dan yang akan datang.",duaaAr:"يا غفار، اغفر لي ذنوبي كلها سرّها وعلانيتها."},
 {n:15,ar:"الْقَهَّار",tr:"Al-Qahhar",mar:"القهار الغالب لكل شيء",fr:"Le Dominateur suprême",en:"The Subduer", tur: "Üstün Gelen", ind: "Maha Menundukkan",duaaFr:"Ya Qahhar, soumets mes passions et protège-moi de l'oppression.",duaaEn:"Ya Qahhar, subdue my desires and protect me from oppression.",duaaTur:"Yâ Kahhâr, hevâma galip gelmemi sağla ve beni zulümden koru.",duaaInd:"Ya Qahhar, tundukkanlah hawa nafsuku dan lindungilah aku dari penindasan.",duaaAr:"يا قهار، اقهر عني شر نفسي وشر كل من أراد بي سوءًا."},
 {n:16,ar:"الْوَهَّاب",tr:"Al-Wahhab",mar:"الوهاب الكثير العطاء بلا مقابل",fr:"Le Donateur suprême",en:"The Bestower", tur: "Çokça Bağışlayan", ind: "Maha Pemberi Karunia",duaaFr:"Ya Wahhab, accorde-moi Tes bienfaits sans compter.",duaaEn:"Ya Wahhab, grant me Your blessings without measure.",duaaTur:"Yâ Vehhâb, bana nimetlerini hesapsızca ihsan et.",duaaInd:"Ya Wahhab, karuniakanlah nikmat-Mu kepadaku tanpa batas.",duaaAr:"يا وهّاب، هب لي من فضلك رزقًا طيبًا وفرحًا لا ينقطع."},
@@ -17177,7 +17258,7 @@ window.ASMA_NAMES = [
 {n:62,ar:"الْحَي",tr:"Al-Hayy",mar:"الحي الدائم الذي لا يموت",fr:"Le Vivant",en:"The Ever-Living", tur: "Daima Diri", ind: "Maha Hidup",duaaFr:"Ya Hayy, fais vivre mon âme sous Ta bienveillance.",duaaEn:"Ya Hayy, keep my soul alive under Your loving care.",duaaTur:"Yâ Hayy, ruhumu senin himayende yaşat.",duaaInd:"Ya Hayy, hidupkanlah jiwaku di bawah naungan-Mu.",duaaAr:"يا حي، أصلح حياتي كلها، ولا تكلني إلى نفسي طرفة عين."},
 {n:63,ar:"الْقَيُّوم",tr:"Al-Qayyum",mar:"القيوم القائم بنفسه المقيم لغيره",fr:"Le Subsistant par Soi",en:"The Self-Subsisting", tur: "Kendi Kendine Var Olan", ind: "Maha Berdiri Sendiri",duaaFr:"Ya Qayyoum, soutiens-moi et règle tous mes problèmes.",duaaEn:"Ya Qayyum, sustain me and resolve all my difficulties.",duaaTur:"Yâ Kayyûm, beni ayakta tut ve bütün sorunlarımı çöz.",duaaInd:"Ya Qayyum, tegakkanlah aku dan selesaikanlah semua masalahku.",duaaAr:"يا قيوم، أقِم حياتي على طاعتك، وكن لي في كل أمري."},
 {n:64,ar:"الْوَاجِد",tr:"Al-Wajid",mar:"الواجد الذي لا يعوزه شيء",fr:"Celui qui trouve, l'Opulent",en:"The Perceiver, The Finder", tur: "Her Şeyi Bulan", ind: "Maha Menemukan",duaaFr:"Ya Wajid, fais que je ne manque jamais de l'essentiel.",duaaEn:"Ya Wajid, let me never lack what is essential.",duaaTur:"Yâ Vâcid, bana asla gerekli olandan yoksun bırakma.",duaaInd:"Ya Wajid, jangan biarkan aku kekurangan hal yang pokok.",duaaAr:"يا واجد، أغنني بك عمن سواك، واجعل غناي في قلبي."},
-{n:65,ar:"الْمَاجِد",tr:"Al-Maajid",mar:"الماجد الواسع الكرم والمجد",fr:"Le Noble, le Glorieux",en:"The Noble, The Glorious", tur: "Şerefli, Yüce", ind: "Maha Mulia",duaaFr:"Ya Majid, annoblis mon comportement et mes intentions.",duaaEn:"Ya Majid, ennoble my conduct and my intentions.",duaaTur:"Yâ Mâcid, davranışlarımı ve niyetlerimi asilleştir.",duaaInd:"Ya Majid, muliakanlah perilaku dan niatku.",duaaAr:"يا ماجد، أكرمني بكرمك، وبلّغني ما أتمنى إن كان خيرًا لي."},
+{n:65,ar:"الْمَاجِد",tr:"Al-Maajid",mar:"الماجد الواسع الكرم والمجد",fr:"Le Noble, le Glorieux",en:"The Noble, The Glorious", tur: "Şerefli, Yüce", ind: "Maha Mulia",duaaFr:"Ya Majid, anoblis mon comportement et mes intentions.",duaaEn:"Ya Majid, ennoble my conduct and my intentions.",duaaTur:"Yâ Mâcid, davranışlarımı ve niyetlerimi asilleştir.",duaaInd:"Ya Majid, muliakanlah perilaku dan niatku.",duaaAr:"يا ماجد، أكرمني بكرمك، وبلّغني ما أتمنى إن كان خيرًا لي."},
 {n:66,ar:"الْوَاحِد",tr:"Al-Wahid",mar:"الواحد الأحد المتفرد",fr:"L'Unique",en:"The One", tur: "Bir", ind: "Maha Esa",duaaFr:"Ya Wahid, préserve mon cœur du shirk et de l'association.",duaaEn:"Ya Wahid, preserve my heart from shirk, from associating partners with You.",duaaTur:"Yâ Vâhid, kalbimi şirkten ve ortak koşmaktan koru.",duaaInd:"Ya Wahid, jagalah hatiku dari syirik dan menyekutukan-Mu.",duaaAr:"يا واحد، وحّد قلبي عليك ولا تجعل فيه تعلقًا يبعدني عنك."},
 {n:67,ar:"الْأَحَد",tr:"Al-Ahad",mar:"الأحد الفرد الذي لا نظير له",fr:"L'Un absolu",en:"The Indivisible One", tur: "Bölünmez Tek", ind: "Maha Tunggal",duaaFr:"Ya Ahad, fais que Ton unicité soit la plus grande certitude de mon cœur.",duaaEn:"Ya Ahad, let Your oneness be the greatest certainty of my heart.",duaaTur:"Yâ Ahad, birliğin kalbimin en büyük yakini olsun.",duaaInd:"Ya Ahad, jadikanlah keesaan-Mu keyakinan terbesar di hatiku.",duaaAr:"يا أحد، اجعل توحيدك أعظم نعمة في قلبي، وثبّتني عليه."},
 {n:68,ar:"الصَّمَد",tr:"As-Samad",mar:"الصمد الذي يُقصد في الحوائج",fr:"Le Soutien universel",en:"The Eternal Refuge", tur: "Her Şeyin Dayandığı", ind: "Tempat Bergantung",duaaFr:"Ya Samad, je me tourne vers Toi pour tous mes besoins.",duaaEn:"Ya Samad, I turn to You for all my needs.",duaaTur:"Yâ Samed, bütün ihtiyaçlarımda sana yöneliyorum.",duaaInd:"Ya Shamad, aku menghadap kepada-Mu dalam segala kebutuhanku.",duaaAr:"يا صمد، إليك أرفع حاجتي، فاقضِ حاجتي ولا تردني خائبًا."},
@@ -17185,7 +17266,7 @@ window.ASMA_NAMES = [
 {n:70,ar:"الْمُقْتَدِر",tr:"Al-Muqtadir",mar:"المقتدر الكامل القدرة",fr:"Le Tout-Puissant déterminant",en:"The Omnipotent", tur: "Her Şeye Gücü Yeten", ind: "Maha Berkuasa",duaaFr:"Ya Mouqtadir, donne-moi la maîtrise de mon ego.",duaaEn:"Ya Muqtadir, give me mastery over my ego.",duaaTur:"Yâ Muktedir, nefsime hâkim olmamı sağla.",duaaInd:"Ya Muqtadir, anugerahkanlah kepadaku penguasaan atas egoku.",duaaAr:"يا مقتدر، بقدرتك فرّج همي ويسّر أمري."},
 {n:71,ar:"الْمُقَدِّم",tr:"Al-Muqaddim",mar:"المقدّم الذي يقدّم ما يشاء",fr:"Celui qui met en avant",en:"The Expediter", tur: "Öne Alan", ind: "Maha Mendahulukan",duaaFr:"Ya Mouqaddim, fais-moi avancer dans le bien.",duaaEn:"Ya Muqaddim, move me forward in goodness.",duaaTur:"Yâ Mukaddim, beni hayırda ilerlet.",duaaInd:"Ya Muqaddim, majukanlah aku dalam kebaikan.",duaaAr:"يا مقدم، قدّم لي الخير حيث كان، وقدّم لي ما يقربني إليك."},
 {n:72,ar:"الْمُؤَخِّر",tr:"Al-Mu'akhkhir",mar:"المؤخّر الذي يؤخّر ما يشاء",fr:"Celui qui diffère",en:"The Delayer", tur: "Geriye Bırakan", ind: "Maha Mengakhirkan",duaaFr:"Ya Mou'akhkhir, éloigne-moi du mal et des mauvaises fréquentations.",duaaEn:"Ya Mu'akhkhir, keep me away from evil and bad company.",duaaTur:"Yâ Muahhir, beni kötülükten ve kötü arkadaşlardan uzak tut.",duaaInd:"Ya Mu'akhkhir, jauhkanlah aku dari keburukan dan pergaulan yang buruk.",duaaAr:"يا مؤخر، أخّر عني كل شر، واصرف عني ما لا خير فيه."},
-{n:73,ar:"الْأَوَّل",tr:"Al-Awwal",mar:"الأول الذي ليس قبله شيء",fr:"Le Premier",en:"The First", tur: "İlk", ind: "Yang Awal",duaaFr:"Ya Awwal, fais que Tu sois la priorité dans ma vie.",duaaEn:"Ya Awwal, let You be the priority in my life.",duaaTur:"Yâ Evvel, hayatımda öncelik Sen ol.",duaaInd:"Ya Awwal, jadikanlah Engkau prioritas dalam hidupku.",duaaAr:"يا أول، اجعل أول أمري طاعة، وأول قلبي محبتك."},
+{n:73,ar:"الْأَوَّل",tr:"Al-Awwal",mar:"الأول الذي ليس قبله شيء",fr:"Le Premier",en:"The First", tur: "İlk", ind: "Yang Awal",duaaFr:"Ya Awwal, fais que Tu sois la priorité dans ma vie.",duaaEn:"Ya Awwal, make You the priority in my life.",duaaTur:"Yâ Evvel, hayatımda öncelik Sen ol.",duaaInd:"Ya Awwal, jadikanlah Engkau prioritas dalam hidupku.",duaaAr:"يا أول، اجعل أول أمري طاعة، وأول قلبي محبتك."},
 {n:74,ar:"الْآخِر",tr:"Al-Akhir",mar:"الآخر الذي ليس بعده شيء",fr:"Le Dernier",en:"The Last", tur: "Son", ind: "Yang Akhir",duaaFr:"Ya Akhir, fais que ma dernière parole soit l'attestation de foi.",duaaEn:"Ya Akhir, let my last words be the testimony of faith.",duaaTur:"Yâ Âhir, son sözüm kelime-i şehadet olsun.",duaaInd:"Ya Akhir, jadikanlah ucapan terakhirku kalimat syahadat.",duaaAr:"يا آخر، اجعل خاتمة أمري خيرًا، واختم لي بالصالحات."},
 {n:75,ar:"الظَّاهِر",tr:"Az-Zahir",mar:"الظاهر الذي دلّت عليه آياته",fr:"L'Apparent, le Manifeste",en:"The Manifest", tur: "Âşikâr Olan", ind: "Yang Nyata",duaaFr:"Ya Zahir, montre-moi les signes de Ta grandeur.",duaaEn:"Ya Zahir, show me the signs of Your greatness.",duaaTur:"Yâ Zâhir, bana büyüklüğünün âyetlerini göster.",duaaInd:"Ya Zahir, perlihatkanlah kepadaku tanda-tanda keagungan-Mu.",duaaAr:"يا ظاهر، أظهر لي الحق واهدني إليه."},
 {n:76,ar:"الْبَاطِن",tr:"Al-Batin",mar:"الباطن الذي احتجب عن الأبصار",fr:"Le Caché, l'Intime",en:"The Hidden", tur: "Gizli Olan", ind: "Yang Tersembunyi",duaaFr:"Ya Batin, purifie mes pensées intimes.",duaaEn:"Ya Batin, purify my innermost thoughts.",duaaTur:"Yâ Bâtın, içimdeki düşünceleri arındır.",duaaInd:"Ya Batin, sucikanlah pikiran-pikiranku yang terdalam.",duaaAr:"يا باطن، أصلح سريرتي وقلبي، وطهّر ما خفي عن الناس."},
@@ -17197,10 +17278,10 @@ window.ASMA_NAMES = [
 {n:82,ar:"الْعَفُو",tr:"Al-'Afuww",mar:"العفو الذي يمحو الذنوب",fr:"Celui qui efface les péchés",en:"The Pardoner", tur: "Affeden", ind: "Maha Pemaaf",duaaFr:"Ya 'Afouww, Tu aimes le pardon, alors pardonne-moi.",duaaEn:"Ya 'Afuww, You love to pardon, so pardon me.",duaaTur:"Yâ Afüvv, affı seversin; beni de affet.",duaaInd:"Ya 'Afuww, Engkau menyukai maaf, maka maafkanlah aku.",duaaAr:"يا عفو، اعفُ عني وامحُ ذنوبي كأنها لم تكن."},
 {n:83,ar:"الرَّؤُوف",tr:"Ar-Ra'uf",mar:"الرؤوف الرحيم بعباده",fr:"Le Très Bienveillant",en:"The Most Kind", tur: "Çok Şefkatli", ind: "Maha Lembut",duaaFr:"Ya Ra'ouf, traite-moi avec douceur et compassion.",duaaEn:"Ya Ra'uf, treat me with gentleness and compassion.",duaaTur:"Yâ Raûf, bana yumuşaklıkla ve şefkatle muamele et.",duaaInd:"Ya Ra'uf, perlakukanlah aku dengan kelembutan dan kasih sayang.",duaaAr:"يا رؤوف، ارفق بي وارحمني، وألهمني الرفق بعبادك."},
 {n:84,ar:"مَالِكُ الْمُلْك",tr:"Malik-ul-Mulk",mar:"مالك الملك المتصرف في ملكه كيف يشاء",fr:"Le Maître absolu de la royauté",en:"Master of the Kingdom", tur: "Mülkün Sahibi", ind: "Penguasa Kerajaan",duaaFr:"Ya Malik al-Moulk, bénis ce que Tu m'as accordé.",duaaEn:"Ya Malik al-Mulk, bless what You have granted me.",duaaTur:"Yâ Mâlikülmülk, bana verdiğin şeyi bereketlendir.",duaaInd:"Ya Malikal-Mulk, berkahilah apa yang telah Engkau anugerahkan kepadaku.",duaaAr:"يا مالك الملك، آتني من فضلك ما فيه خير لي، ولا تجعل الدنيا تملك قلبي."},
-{n:85,ar:"ذُو الْجَلَالِ وَالْإِكْرَام",tr:"Dhul-Jalali wal-Ikram",mar:"ذو الجلال والإكرام صاحب العظمة والفضل",fr:"Le Détenteur de la Majesté et de la Générosité",en:"Lord of Majesty and Bounty", tur: "Celâl ve İkram Sahibi", ind: "Pemilik Keagungan dan Kemuliaan",duaaFr:"Ya Dhou al-Jalali wa al-Ikram, accorde-moi Tes dons précieux.",duaaEn:"Ya Dhal-Jalali wal-Ikram, grant me Your precious gifts.",duaaTur:"Yâ Zel-Celâli vel-İkrâm, bana değerli lütuflarını ihsan et.",duaaInd:"Ya Dzal-Jalali wal-Ikram, anugerahkanlah karunia-Mu yang berharga kepadaku.",duaaAr:"يا ذا الجلال والإكرام، أكرمني برضاك والجنة، وأجرني من النار."},
+{n:85,ar:"ذُو الْجَلَالِ وَالْإِكْرَام",tr:"Dhul-Jalali wal-Ikram",mar:"ذو الجلال والإكرام صاحب العظمة والفضل",fr:"Le Détenteur de la Majesté et de la Générosité",en:"Lord of Majesty and Bounty", tur: "Celâl ve İkram Sahibi", ind: "Pemilik Keagungan dan Kemuliaan",duaaFr:"Ya Dhal-Jalali wal-Ikram, accorde-moi Tes dons précieux.",duaaEn:"Ya Dhal-Jalali wal-Ikram, grant me Your precious gifts.",duaaTur:"Yâ Zel-Celâli vel-İkrâm, bana değerli lütuflarını ihsan et.",duaaInd:"Ya Dzal-Jalali wal-Ikram, anugerahkanlah karunia-Mu yang berharga kepadaku.",duaaAr:"يا ذا الجلال والإكرام، أكرمني برضاك والجنة، وأجرني من النار."},
 {n:86,ar:"الْمُقْسِط",tr:"Al-Muqsit",mar:"المقسط العادل في حكمه",fr:"L'Équitable",en:"The Equitable", tur: "Adaletli", ind: "Maha Adil",duaaFr:"Ya Mouqsit, aide-moi à toujours agir avec justice.",duaaEn:"Ya Muqsit, help me always to act with justice.",duaaTur:"Yâ Muksit, her zaman adaletle davranmama yardım et.",duaaInd:"Ya Muqsith, bantulah aku untuk selalu bertindak adil.",duaaAr:"يا مقسط، ارزقني العدل والإنصاف، واجعلني سببًا للخير بين الناس."},
 {n:87,ar:"الْجَامِع",tr:"Al-Jami'",mar:"الجامع للخلق ليوم الحساب",fr:"Celui qui rassemble",en:"The Gatherer", tur: "Toplayan", ind: "Maha Pengumpul",duaaFr:"Ya Jami', rassemble-moi avec les pieux au Paradis.",duaaEn:"Ya Jami', gather me with the righteous in Paradise.",duaaTur:"Yâ Câmi', beni cennette takva sahipleriyle bir araya getir.",duaaInd:"Ya Jami', kumpulkanlah aku bersama orang-orang bertakwa di surga.",duaaAr:"يا جامع، اجمع لي خير الدنيا والآخرة، واجمع قلبي على طاعتك."},
-{n:88,ar:"الْغَنِي",tr:"Al-Ghaniyy",mar:"الغني عن كل ما سواه",fr:"Le Riche, l'Autosuffisant",en:"The Self-Sufficient", tur: "Hiçbir Şeye Muhtaç Olmayan", ind: "Maha Kaya",duaaFr:"Ya Ghaniyy, passe-moi de dépendre des hommes grâce à Ta richesse.",duaaEn:"Ya Ghaniyy, through Your richness, free me from depending on people.",duaaTur:"Yâ Ganiyy, zenginliğinle beni insanlara muhtaç olmaktan kurtar.",duaaInd:"Ya Ghaniyy, cukupkanlah aku dengan kekayaan-Mu sehingga tidak bergantung pada manusia.",duaaAr:"يا غني، أغنني بحلالك عن حرامك، وبفضلك عمن سواك."},
+{n:88,ar:"الْغَنِي",tr:"Al-Ghaniyy",mar:"الغني عن كل ما سواه",fr:"Le Riche, l'Autosuffisant",en:"The Self-Sufficient", tur: "Hiçbir Şeye Muhtaç Olmayan", ind: "Maha Kaya",duaaFr:"Ya Ghaniyy, dispense-moi de dépendre des hommes grâce à Ta richesse.",duaaEn:"Ya Ghaniyy, through Your richness, free me from depending on people.",duaaTur:"Yâ Ganiyy, zenginliğinle beni insanlara muhtaç olmaktan kurtar.",duaaInd:"Ya Ghaniyy, cukupkanlah aku dengan kekayaan-Mu sehingga tidak bergantung pada manusia.",duaaAr:"يا غني، أغنني بحلالك عن حرامك، وبفضلك عمن سواك."},
 {n:89,ar:"الْمُغْنِي",tr:"Al-Mughni",mar:"المغني الذي يُغني من يشاء",fr:"Celui qui enrichit",en:"The Enricher", tur: "Zengin Kılan", ind: "Maha Pemberi Kekayaan",duaaFr:"Ya Moughni, enrichis mon cœur de contentement et de foi.",duaaEn:"Ya Mughni, enrich my heart with contentment and faith.",duaaTur:"Yâ Muğnî, kalbimi kanaat ve imanla zenginleştir.",duaaInd:"Ya Mughni, kayakanlah hatiku dengan rasa cukup dan iman.",duaaAr:"يا مغني، أغنني من فضلك، وأغنِ قلبي بالإيمان والرضا."},
 {n:90,ar:"الْمَانِع",tr:"Al-Mani'",mar:"المانع الذي يمنع ما يشاء بحكمته",fr:"Celui qui préserve, qui empêche",en:"The Preventer", tur: "Engelleyen", ind: "Maha Pencegah",duaaFr:"Ya Mani', préserve-moi des épreuves et du malheur.",duaaEn:"Ya Mani', preserve me from trials and misfortune.",duaaTur:"Yâ Mâni', beni musibetlerden ve talihsizlikten koru.",duaaInd:"Ya Mani', lindungilah aku dari cobaan dan kemalangan.",duaaAr:"يا مانع، امنع عني الشر والبلاء، واصرف عني كل ما يؤذيني."},
 {n:91,ar:"الضَّار",tr:"Ad-Darr",mar:"الضار الذي يقدّر الضرّ بحكمته",fr:"Celui qui peut nuire (par sagesse)",en:"The Distresser", tur: "Zarar Veren", ind: "Maha Pemberi Mudarat",duaaFr:"Ya Darr, détourne de moi tout mal préjudiciable.",duaaEn:"Ya Darr, turn away from me every harmful evil.",duaaTur:"Yâ Dârr, bana zarar verecek her kötülüğü benden uzaklaştır.",duaaInd:"Ya Dharr, jauhkanlah dariku segala keburukan yang membahayakan.",duaaAr:"يا ضار، إن مسني ضر فلا كاشف له إلا أنت، فاكشف عني الضر."},
@@ -17478,7 +17559,7 @@ function AsmaScreen({
       margin: '8px 0',
       borderRadius: 16,
       cursor: 'pointer',
-      background: 'linear-gradient(100deg, rgba(8,10,13,0.52), rgba(8,10,13,0.38))',
+      background: 'linear-gradient(100deg, rgba(8,10,13,0.7), rgba(8,10,13,0.58))',
       border: '0.5px solid rgba(199,165,91,0.14)'
     }
   }, /*#__PURE__*/React.createElement("div", {
@@ -18119,7 +18200,7 @@ window.AsmaScreen = AsmaScreen;
           h('span', { style:{ color:T.goldLight, fontFamily:'-apple-system,sans-serif', fontSize:12.5, whiteSpace:'nowrap' } }, L.change + ' ›')),
         h('div', { style:{ display:'flex', gap:8, marginBottom:10, direction:isAr ? 'rtl' : 'ltr' } }, h('input', { value:qs[0], onChange:function(e){ qs[1](e.target.value); }, placeholder:L.search, style:{ flex:1, minWidth:0, boxSizing:'border-box', padding:'11px 14px', borderRadius:14, border:'1px solid rgba(232,200,140,0.2)', background:'rgba(18,14,9,0.6)', color:T.text, fontSize:15, outline:'none', fontFamily:isAr ? 'Amiri, serif' : '-apple-system,sans-serif', direction:isAr ? 'rtl' : 'ltr' } }),
           h('button', { 'aria-label':'favoris', onClick:function(){ vib(); ff[1](!ff[0]); }, style:{ width:46, flexShrink:0, borderRadius:14, padding:0, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', border:ff[0] ? LINE : '1px solid rgba(232,200,140,0.2)', background:ff[0] ? 'rgba(42,31,16,0.85)' : 'rgba(18,14,9,0.6)', color:ff[0] || FV.length ? T.goldLight : 'rgba(232,200,140,0.5)', WebkitTapHighlightColor:'transparent' } }, heart(18, ff[0]))),
-        (function(){ var nDl = (window.QURAN_SURAHS || []).filter(function(x){ return QA.isDl(s.qari, x.n); }).length; return h('button', { onClick:function(){ vib(); df[1](!df[0]); }, style:{ width:'100%', boxSizing:'border-box', display:'flex', alignItems:'center', justifyContent:'center', gap:8, padding:'9px 14px', marginBottom:10, borderRadius:14, cursor:'pointer', border:df[0] ? LINE : '1px solid rgba(232,200,140,0.2)', background:df[0] ? 'rgba(42,31,16,0.85)' : 'rgba(18,14,9,0.6)', color:df[0] ? T.goldLight : 'rgba(232,200,140,0.75)', fontFamily:isAr ? 'Amiri, serif' : '-apple-system,sans-serif', fontSize:isAr ? 16 : 13.5, direction:isAr ? 'rtl' : 'ltr', WebkitTapHighlightColor:'transparent' } }, df[0] ? ic.ok(16) : h('span', { style:{ display:'flex', color:'#F0D79A', animation:'qaHint 2.4s ease-in-out infinite' } }, ic.dl(16)), h('span', null, (DLF[lang] || DLF.fr) + (nDl ? ' · ' + nDl : ''))); })(),
+        (function(){ var nDl = (window.QURAN_SURAHS || []).filter(function(x){ return QA.isDl(s.qari, x.n); }).length; return h('button', { onClick:function(){ vib(); df[1](!df[0]); }, style:{ width:'100%', boxSizing:'border-box', display:'flex', alignItems:'center', justifyContent:'center', gap:8, padding:'9px 14px', marginBottom:10, borderRadius:14, cursor:'pointer', border:df[0] ? LINE : '1px solid rgba(232,200,140,0.2)', background:df[0] ? 'rgba(42,31,16,0.85)' : 'rgba(18,14,9,0.6)', color:df[0] ? T.goldLight : 'rgba(232,200,140,0.75)', fontFamily:isAr ? 'Amiri, serif' : '-apple-system,sans-serif', fontSize:isAr ? 16 : 13.5, direction:isAr ? 'rtl' : 'ltr', WebkitTapHighlightColor:'transparent' } }, isAr ? h('span', null, 'حمّل') : null /* 06/12 : en arabe, حمّل puis le signe puis الاستماع للقرآن (ALAE) */, df[0] ? ic.ok(16) : h('span', { style:{ display:'flex', color:'#F0D79A', animation:'qaHint 2.4s ease-in-out infinite' } }, ic.dl(16)), h('span', null, (isAr ? 'الاستماع للقرآن' : (DLF[lang] || DLF.fr)) + (nDl ? ' · ' + nDl : ''))); })(),
         df[0] && !list.length && h('div', { style:{ textAlign:'center', padding:'16px 18px', marginTop:4, borderRadius:14, border:LINE, background:'rgba(14,10,6,0.88)', boxShadow:'0 0 22px rgba(0,0,0,0.55)', backdropFilter:'blur(10px)', WebkitBackdropFilter:'blur(10px)', fontFamily:isAr ? 'Amiri, serif' : '-apple-system,sans-serif', fontSize:isAr ? 16 : 13.5, lineHeight:1.5, color:'#FBEFD6' } }, DLMSG[lang] || DLMSG.fr),
         ff[0] && !df[0] && !list.length && h('div', { style:{ textAlign:'center', padding:'16px 18px', marginTop:4, borderRadius:14, border:LINE, background:'rgba(14,10,6,0.88)', boxShadow:'0 0 22px rgba(0,0,0,0.55)', backdropFilter:'blur(10px)', WebkitBackdropFilter:'blur(10px)', fontFamily:isAr ? 'Amiri, serif' : '-apple-system,sans-serif', fontSize:isAr ? 16 : 13.5, lineHeight:1.5, color:'#FBEFD6' } }, FAVMSG[lang] || FAVMSG.fr),
         h('div', { style:{ display:'flex', flexDirection:'column', gap:7 } },
@@ -20725,7 +20806,7 @@ window.AsmaScreen = AsmaScreen;
     }), route === 'prayer' && /*#__PURE__*/React.createElement(ScreenWithBack, {
       onBack: () => go('compteur'),
       isAr: isAr,
-      bare: true
+      bare: false
     }, /*#__PURE__*/React.createElement(window.PrayerScreen, {
       lang: lang
     })), route === 'qibla' && /*#__PURE__*/React.createElement(ScreenWithBack, {
