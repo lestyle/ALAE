@@ -15115,6 +15115,16 @@ function RamadanScreen({ lang = 'fr' }) {
   const dernierFait = faits[faits.length - 1];
   const cleJour = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
   const faitAuj = !!(dernierFait && dernierFait.le === cleJour(maintenant));
+  /* 06/12 : jours a rattraper des annees passees (saisie libre, toute l'annee) */
+  const nbAnterieur = Object.keys(((toutes.anterieur || {}).jours) || {}).filter(k => toutes.anterieur.jours[k] === 'r').length;
+  const changerAnterieur = d => {
+    const o = lire(); o.annees = o.annees || {};
+    const a = o.annees.anterieur || { jours: {}, juz: 0 };
+    const cles = Object.keys(a.jours || {}).map(Number);
+    if (d > 0) { a.jours[(cles.length ? Math.max.apply(null, cles) : 0) + 1] = 'r'; }
+    else { const rs = cles.filter(k => a.jours[k] === 'r').sort((x, y) => y - x); if (!rs.length) return; delete a.jours[rs[0]]; }
+    o.annees.anterieur = a; ecrire(o); window.alaeRappelRattrapage(lang); vib();
+  };
   const rattraperUn = () => {
     if (!aFaire.length) return;
     const o = lire(), a = aFaire[0][0], n = aFaire[0][1];
@@ -15141,11 +15151,11 @@ function RamadanScreen({ lang = 'fr' }) {
   const valeurs = Object.keys(suivi.jours || {}).map(k => suivi.jours[k]);
   const nbJ = valeurs.filter(v => v === 'j').length, nbR = valeurs.filter(v => v === 'r').length, nbK = valeurs.filter(v => v === 'k').length;
   const R = {
-    fr: { titre: 'À rattraper', reste: 'Il vous reste', un: 'jour', n: 'jours', bouton: "J'ai rattrapé 1 jour", annuler: 'Annuler le dernier', fini: 'Tout est rattrapé ✓', apres: 'Vous pourrez les rattraper après le Ramadan.', rappel: 'Rappel le dimanche à 20 h', oui: 'Activé', non: 'Désactivé', aide: "Notification discrète, sans raison indiquée. Autorisez les notifications d'ALAE dans les réglages de l'iPhone.", fait: 'rattrapés' },
-    en: { titre: 'To make up', reste: 'You have', un: 'day left', n: 'days left', bouton: 'I made up 1 day', annuler: 'Undo the last one', fini: 'All made up ✓', apres: 'You can make them up after Ramadan.', rappel: 'Reminder on Sunday at 8 pm', oui: 'On', non: 'Off', aide: 'Discreet notification, with no reason shown. Allow ALAE notifications in your iPhone settings.', fait: 'made up' },
-    tur: { titre: 'Kaza orucu', reste: 'Kalan', un: 'gün', n: 'gün', bouton: '1 gün kaza ettim', annuler: 'Sonuncuyu geri al', fini: 'Hepsi kaza edildi ✓', apres: "Ramazan'dan sonra kaza edebilirsiniz.", rappel: 'Pazar 20.00 hatırlatması', oui: 'Açık', non: 'Kapalı', aide: "Sebep belirtmeyen gizli bildirim. iPhone ayarlarından ALAE bildirimlerine izin verin.", fait: 'kaza edildi' },
-    ind: { titre: 'Utang puasa', reste: 'Tersisa', un: 'hari', n: 'hari', bouton: 'Saya sudah qadha 1 hari', annuler: 'Batalkan yang terakhir', fini: 'Semua sudah diqadha ✓', apres: 'Dapat diqadha setelah Ramadan.', rappel: 'Pengingat Minggu pukul 20.00', oui: 'Aktif', non: 'Nonaktif', aide: 'Notifikasi tersamar, tanpa menyebut alasan. Izinkan notifikasi ALAE di pengaturan iPhone.', fait: 'sudah diqadha' },
-    ar: { titre: 'أيام القضاء', reste: 'بقي لك', un: 'يوم', n: 'أيام', bouton: 'قضيت يومًا', annuler: 'تراجع عن الأخير', fini: 'تم قضاء كل الأيام ✓', apres: 'يمكنك قضاؤها بعد رمضان.', rappel: 'تذكير يوم الأحد الساعة 20:00', oui: 'مُفعّل', non: 'متوقف', aide: 'إشعار لا يذكر أي سبب. اسمح بإشعارات آلاء من إعدادات الهاتف.', fait: 'مقضية' }
+    fr: { titre: 'À rattraper', aucun: 'Aucun jour à rattraper', ajout: 'Jours à rattraper des années passées', reste: 'Il vous reste', un: 'jour', n: 'jours', bouton: "J'ai rattrapé 1 jour", annuler: 'Annuler le dernier', fini: 'Tout est rattrapé ✓', apres: 'Vous pourrez les rattraper après le Ramadan.', rappel: 'Rappel le dimanche à 20 h', oui: 'Activé', non: 'Désactivé', aide: "Notification discrète, sans raison indiquée. Autorisez les notifications d'ALAE dans les réglages de l'iPhone.", fait: 'rattrapés' },
+    en: { titre: 'To make up', aucun: 'No days to make up', ajout: 'Days to make up from past years', reste: 'You have', un: 'day left', n: 'days left', bouton: 'I made up 1 day', annuler: 'Undo the last one', fini: 'All made up ✓', apres: 'You can make them up after Ramadan.', rappel: 'Reminder on Sunday at 8 pm', oui: 'On', non: 'Off', aide: 'Discreet notification, with no reason shown. Allow ALAE notifications in your iPhone settings.', fait: 'made up' },
+    tur: { titre: 'Kaza orucu', aucun: 'Kaza edilecek gün yok', ajout: 'Geçmiş yıllardan kaza günleri', reste: 'Kalan', un: 'gün', n: 'gün', bouton: '1 gün kaza ettim', annuler: 'Sonuncuyu geri al', fini: 'Hepsi kaza edildi ✓', apres: "Ramazan'dan sonra kaza edebilirsiniz.", rappel: 'Pazar 20.00 hatırlatması', oui: 'Açık', non: 'Kapalı', aide: "Sebep belirtmeyen gizli bildirim. iPhone ayarlarından ALAE bildirimlerine izin verin.", fait: 'kaza edildi' },
+    ind: { titre: 'Utang puasa', aucun: 'Tidak ada utang puasa', ajout: 'Utang puasa dari tahun-tahun lalu', reste: 'Tersisa', un: 'hari', n: 'hari', bouton: 'Saya sudah qadha 1 hari', annuler: 'Batalkan yang terakhir', fini: 'Semua sudah diqadha ✓', apres: 'Dapat diqadha setelah Ramadan.', rappel: 'Pengingat Minggu pukul 20.00', oui: 'Aktif', non: 'Nonaktif', aide: 'Notifikasi tersamar, tanpa menyebut alasan. Izinkan notifikasi ALAE di pengaturan iPhone.', fait: 'sudah diqadha' },
+    ar: { titre: 'أيام القضاء', aucun: 'لا أيام للقضاء', ajout: 'أيام القضاء من السنوات السابقة', reste: 'بقي لك', un: 'يوم', n: 'أيام', bouton: 'قضيت يومًا', annuler: 'تراجع عن الأخير', fini: 'تم قضاء كل الأيام ✓', apres: 'يمكنك قضاؤها بعد رمضان.', rappel: 'تذكير يوم الأحد الساعة 20:00', oui: 'مُفعّل', non: 'متوقف', aide: 'إشعار لا يذكر أي سبب. اسمح بإشعارات آلاء من إعدادات الهاتف.', fait: 'مقضية' }
   }[lang] || {};
   const V = {
     fr: { titre: 'Écran verrouillé', direct: 'Compte à rebours en direct', aide: 'Pendant le Ramadan. Il se lance quand vous ouvrez ALAE et reste actif environ 8 h au maximum.', widgets: "Petits widgets : appui long sur l'écran verrouillé → Personnaliser → ajoutez ceux d'ALAE." },
@@ -15216,17 +15226,23 @@ function RamadanScreen({ lang = 'fr' }) {
     if (!confirme) { setConfirme(true); return; }
     const o = lire(); delete o.nisa; ecrire(o); setVue('page');
   };
-  const carteDette = (dettes.length > 0 || faitAuj) && carte([
+  const carteDette = carte([
         sousTitre(R.titre),
         dettes.length > 0 ? h('div', { style: { fontFamily: ui, fontSize: isAr ? 19 : 15, color: T.text } }, R.reste + ' ', h('span', { style: { fontFamily: num, fontSize: 30, fontVariantNumeric: 'lining-nums', color: '#EDC892', padding: '0 3px' } }, dettes.length), ' ' + (dettes.length > 1 ? R.n : R.un))
-          : h('div', { style: { fontFamily: ui, fontSize: isAr ? 19 : 15, color: T.goldLight } }, R.fini),
+          : h('div', { style: { fontFamily: ui, fontSize: isAr ? 19 : 15, color: T.goldLight } }, faitAuj ? R.fini : R.aucun),
         aFaire.length > 0 && pilule(R.bouton, rattraperUn, true),
         dettes.length > 0 && !aFaire.length && petit(R.apres),
         dernierFait && h('button', { onClick: annulerUn, style: { alignSelf: 'center', background: 'none', border: 'none', padding: '4px 10px', cursor: 'pointer', fontFamily: ui, fontSize: isAr ? 15 : 12, textDecoration: 'underline', color: T.textMuted } }, R.annuler),
         dettes.length > 0 && h('div', { style: { borderTop: '0.5px solid rgba(216,180,138,0.18)', paddingTop: 10, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, textAlign: isAr ? 'right' : 'left' } },
           h('span', { style: { fontFamily: ui, fontSize: isAr ? 16 : 13, color: T.text } }, R.rappel),
           h('button', { onClick: basculerRappel, role: 'switch', 'aria-checked': !!data.rappel, 'aria-label': R.rappel, style: { flexShrink: 0, minWidth: 92, padding: '7px 12px', borderRadius: 18, cursor: 'pointer', fontFamily: ui, fontSize: isAr ? 15 : 12, fontWeight: 600, border: data.rappel ? 'none' : '1px solid rgba(182,127,78,0.75)', background: data.rappel ? 'linear-gradient(180deg,' + T.goldLight + ',' + T.gold + ')' : 'rgba(24,24,27,0.6)', color: data.rappel ? '#1C130C' : T.textMuted } }, data.rappel ? R.oui : R.non)),
-        dettes.length > 0 && data.rappel && petit(R.aide)
+        dettes.length > 0 && data.rappel && petit(R.aide),
+        h('div', { style: { borderTop: '0.5px solid rgba(216,180,138,0.18)', paddingTop: 10, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, textAlign: isAr ? 'right' : 'left' } },
+          h('span', { style: { fontFamily: ui, fontSize: isAr ? 16 : 13, color: T.text } }, R.ajout),
+          h('div', { style: { display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 } },
+            h('button', { onClick: () => changerAnterieur(-1), disabled: nbAnterieur === 0, 'aria-label': '-', style: { width: 32, height: 32, borderRadius: 16, cursor: 'pointer', fontSize: 18, lineHeight: '30px', padding: 0, border: '1px solid rgba(182,127,78,0.75)', background: 'transparent', color: T.text, opacity: nbAnterieur === 0 ? 0.35 : 1 } }, '\u2212'),
+            h('span', { style: { fontFamily: num, fontSize: 24, fontVariantNumeric: 'lining-nums', color: '#EDC892', minWidth: 22, textAlign: 'center' } }, nbAnterieur),
+            h('button', { onClick: () => changerAnterieur(1), 'aria-label': '+', style: { width: 32, height: 32, borderRadius: 16, cursor: 'pointer', fontSize: 18, lineHeight: '30px', padding: 0, border: '1px solid rgba(182,127,78,0.75)', background: 'transparent', color: T.text } }, '+')))
       ]);
   const carteGrille = carte([
         sousTitre(L.jeunes),
