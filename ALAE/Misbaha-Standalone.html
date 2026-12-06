@@ -15018,6 +15018,18 @@ window.alaeRappelRattrapage = function (lang) {
     pont.postMessage({ type: 'rappelRattrapage', enabled: !!o.rappel && reste > 0, titre: 'ALAE', corps: corps[lang] || corps.fr });
   } catch (e) {}
 };
+/* 06/12 : croissant a cote de « Ramadan » dans le menu (ALAE) — clignote avant le Ramadan,
+   reste allume sans clignoter pendant, disparait apres. Suit le reglage -1 / +1. */
+window.alaeCroissantMenu = function () {
+  let ra = null;
+  try { const o = JSON.parse(localStorage.getItem('alae.ramadan') || 'null') || {}; ra = window.alaeRamadan(new Date(), o.decalage || 0); } catch (e) {}
+  if (!ra || ra.etat === 'apres') return null;
+  const h = React.createElement;
+  /* le croissant de l'iPhone (emoji), retourné : choisi par ALAE */
+  return h('span', { 'aria-hidden': true, className: 'alae-croissant', style: { display: 'inline-block', transform: 'rotate(25deg) scaleX(-1)', position: 'relative', top: -9, marginInlineStart: 1, fontFamily: '"Apple Color Emoji","Noto Color Emoji",sans-serif', fontSize: 12.5, textShadow: 'none', animation: ra.etat === 'avant' ? 'alaeCroissant 1.8s ease-in-out infinite' : 'none' } },
+    h('style', null, '@keyframes alaeCroissant{0%,100%{opacity:1}50%{opacity:0.15}}'),
+    '\uD83C\uDF19');
+};
 /* 30/11 : ecran verrouille (ALAE) — envoie aux widgets les juz et les dates, et pilote le compte a rebours en direct.
    Rien de la section protegee n'est envoye. */
 window.alaeSyncRamadan = function (lang) {
@@ -19540,7 +19552,7 @@ window.AsmaScreen = AsmaScreen;
         flex: 1,
         textShadow: '0 1px 2px rgba(0,0,0,0.75)'
       }
-    }, item.label)))), /*#__PURE__*/React.createElement("div", {
+    }, item.label, item.id === 'ramadan' && window.alaeCroissantMenu())))), /*#__PURE__*/React.createElement("div", {
       style: {
         position: 'absolute',
         left: 0,
