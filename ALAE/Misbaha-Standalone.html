@@ -2685,7 +2685,7 @@ function alaeMoonToday(lang) {
     hMonthIdx = 0,
     hYear = 1448;
   try {
-    const parts = new Intl.DateTimeFormat('en-US-u-ca-islamic', {
+    const parts = new Intl.DateTimeFormat('en-US-u-ca-islamic-umalqura', {
       day: 'numeric',
       month: 'numeric',
       year: 'numeric'
@@ -8536,7 +8536,7 @@ function SettingsScreen({
       color: T.textDim,
       marginTop: 12
     }
-  }, "v 1.0.28")), /*#__PURE__*/React.createElement("div", {
+  }, "v 1.0.29")), /*#__PURE__*/React.createElement("div", {
     className: "settings-scroll",
     style: {
       position: 'absolute',
@@ -11823,7 +11823,7 @@ function PrayerScreen({
       year: ''
     };
     try {
-      var pts = new Intl.DateTimeFormat('en-US-u-ca-islamic', {
+      var pts = new Intl.DateTimeFormat('en-US-u-ca-islamic-umalqura', {
         day: 'numeric',
         month: 'numeric',
         year: 'numeric'
@@ -15223,7 +15223,7 @@ function RamadanScreen({ lang = 'fr' }) {
             const n = i + 1, v = suivi.jours[n], cejour = ra && ra.etat === 'pendant' && ra.jour === n;
             return h('button', { key: n, onClick: () => basculer(n), 'aria-label': L.jour + ' ' + n + (v === 'j' ? ' ' + L.fait : v === 'r' ? ' ' + L.rattraper : v === 'k' ? ' ' + R.fait : ''), style: { height: 36, borderRadius: 10, padding: 0, cursor: ouvert && n <= dernier ? 'pointer' : 'default', fontFamily: num, fontSize: 17, fontVariantNumeric: 'lining-nums', border: cejour ? '1.5px solid ' + T.goldLight : v === 'k' ? '1.5px solid ' + T.gold : v === 'r' ? '1px dashed rgba(232,160,110,0.9)' : '0.5px solid rgba(216,180,138,0.20)', background: v === 'j' ? 'linear-gradient(180deg,' + T.goldLight + ',' + T.gold + ')' : v === 'r' ? 'rgba(170,80,40,0.30)' : 'rgba(255,255,255,0.035)', color: v === 'j' ? '#1C130C' : T.text, fontWeight: v === 'j' ? 700 : 500, opacity: ouvert && n > dernier ? 0.4 : 1 } }, v === 'k' ? n + ' ✓' : n);
           })),
-        ouvert ? petit(nbJ + ' ' + L.fait + ' · ' + nbR + ' ' + L.rattraper + (nbK ? ' · ' + nbK + ' ' + R.fait : ''), { color: T.text }) : petit(L.ouvre),
+        ouvert ? petit(nbJ + ' ' + (lang === 'fr' && nbJ < 2 ? 'jeûné' : L.fait) + ' · ' + nbR + ' ' + L.rattraper + (nbK ? ' · ' + nbK + ' ' + (lang === 'fr' && nbK < 2 ? 'rattrapé' : R.fait) : ''), { color: T.text }) : petit(L.ouvre),
         ra && ra.etat === 'pendant' && pilule(suivi.jours[ra.jour] === 'j' ? L.note : L.noter, noterAuj, true, suivi.jours[ra.jour] === 'j'),
         ouvert && petit(L.aide)
       ]);
@@ -19566,7 +19566,7 @@ window.AsmaScreen = AsmaScreen;
         color: T.textDim,
         textAlign: isAr ? 'right' : 'left'
       }
-    }, "v 1.0.28 ", /*#__PURE__*/React.createElement("a", {
+    }, "v 1.0.29 ", /*#__PURE__*/React.createElement("a", {
       href: "https://www.lestyle.be",
       target: "_blank",
       rel: "noopener noreferrer",
