@@ -799,33 +799,78 @@ private let kMiel = Color(red: 0.929, green: 0.784, blue: 0.573)
 private let kMielClair = Color(red: 0.969, green: 0.894, blue: 0.784)
 private let kCaramel = Color(red: 0.714, green: 0.498, blue: 0.306)
 
+/* 12/12 : carte validee par ALAE — lanterne et dattes posees sur la barre, « Iftar a 18:08 » / DANS / compte a rebours
+   a droite, logo en bas a droite ; DANS, le logo et la barre en or ; le fond suit le theme de l'app (Istabraq par defaut).
+   Hauteur gardee sous 160 pt (limite d'Apple pour l'ecran verrouille). */
+private let kOrDegrade = LinearGradient(
+    stops: [
+        .init(color: Color(red: 0.431, green: 0.259, blue: 0.063), location: 0.00),
+        .init(color: Color(red: 0.725, green: 0.478, blue: 0.173), location: 0.12),
+        .init(color: Color(red: 1.000, green: 0.902, blue: 0.659), location: 0.24),
+        .init(color: Color(red: 0.831, green: 0.604, blue: 0.227), location: 0.36),
+        .init(color: Color(red: 0.541, green: 0.353, blue: 0.110), location: 0.48),
+        .init(color: Color(red: 0.914, green: 0.706, blue: 0.361), location: 0.60),
+        .init(color: Color(red: 1.000, green: 0.949, blue: 0.784), location: 0.70),
+        .init(color: Color(red: 0.761, green: 0.522, blue: 0.184), location: 0.82),
+        .init(color: Color(red: 0.478, green: 0.290, blue: 0.071), location: 1.00)],
+    startPoint: .topLeading, endPoint: .bottomTrailing)
+private let kOrBarre = Color(red: 0.914, green: 0.706, blue: 0.361)
+
+private func alaeFondDirect(_ theme: String?) -> String {
+    switch theme ?? "" {
+    case "abqari", "mudhamma", "akmam", "nuit", "amouage": return "AlaeFond_" + theme!
+    default: return "AlaeDirectFond"   // gold = Istabraq, et themes retires
+    }
+}
+
+/// « Iftar à 18:08 » -> (« Iftar à », « 18:08 ») : l'heure est ecrite dans la police des chiffres.
+private func alaeDecoupeHeure(_ s: String) -> (String, String) {
+    guard let r = s.range(of: "[0-9]{1,2}:[0-9]{2}", options: .regularExpression) else { return (s, "") }
+    let avant = String(s[s.startIndex..<r.lowerBound])
+    let apres = String(s[r.upperBound...])
+    return (avant, String(s[r]) + apres)
+}
+
 struct AlaeDirectView: View {
     let etat: AlaeRamadanAttributes.ContentState
     var body: some View {
-        VStack(spacing: 6) {
-            HStack {
-                Text("آلَاءِ").font(amiriRegularFont(18)).foregroundColor(kMiel)
-                Spacer()
-                Text(etat.heure).font(.caption).foregroundColor(kMielClair.opacity(0.8))
-            }
-            HStack(alignment: .lastTextBaseline) {
-                Text(etat.titre.uppercased()).font(.caption2.weight(.semibold)).foregroundColor(kMiel)
-                    .lineLimit(2)
-                Spacer(minLength: 8)
-                Text(timerInterval: etat.debut...etat.fin, countsDown: true)
-                    .font(serifFont(40)).monospacedDigit()
-                    .multilineTextAlignment(.trailing)
-                    .frame(maxWidth: 190, alignment: .trailing)
-                    .foregroundColor(kMielClair)
+        let morceaux = alaeDecoupeHeure(etat.heure)
+        VStack(spacing: 5) {
+            HStack(alignment: .bottom, spacing: 6) {
+                Image("AlaeLanterne").resizable().scaledToFit()
+                    .frame(width: 84)
+                    .shadow(color: .black.opacity(0.75), radius: 4, x: 0, y: 3)
+                    .padding(.bottom, -9)   // posee sur la barre
+                    .zIndex(1)
+                Spacer(minLength: 4)
+                VStack(alignment: .trailing, spacing: 0) {
+                    (Text(morceaux.0).font(.system(size: 18)).foregroundColor(kMielClair.opacity(0.85))
+                     + Text(morceaux.1).font(serifFont(23)).foregroundColor(kMielClair))
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                    Text(etat.titre.uppercased())
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundStyle(kOrDegrade)
+                        .padding(.top, 3)
+                    Text(timerInterval: etat.debut...etat.fin, countsDown: true)
+                        .font(serifFont(44)).monospacedDigit()
+                        .multilineTextAlignment(.trailing)
+                        .frame(maxWidth: 200, alignment: .trailing)
+                        .foregroundColor(kMielClair)
+                    Text("آلَاءِ").font(amiriRegularFont(32))
+                        .foregroundStyle(kOrDegrade)
+                        .shadow(color: Color(red: 0.91, green: 0.65, blue: 0.29).opacity(0.35), radius: 4)
+                        .padding(.bottom, -10)
+                }
             }
             ProgressView(timerInterval: etat.debut...etat.fin, countsDown: false,
                          label: { EmptyView() }, currentValueLabel: { EmptyView() })
-                .tint(kCaramel)
+                .tint(kOrBarre)
         }
-        .padding(16)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 11)
         .background(
-            Image("AlaeDirectFond").resizable().scaledToFill()
-                .overlay(Color.black.opacity(0.45))
+            Image(alaeFondDirect(etat.theme)).resizable().scaledToFill()
+                .overlay(Color.black.opacity(0.55))
         )
         .clipped()
     }

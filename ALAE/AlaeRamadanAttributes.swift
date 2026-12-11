@@ -11,6 +11,7 @@ struct AlaeRamadanAttributes: ActivityAttributes {
         var debut: Date
         var fin: Date
         var titre: String   // deja traduit par l'app : « Iftar dans »…
-        var heure: String   // « Maghrib · 18:06 »
+        var heure: String   // « Iftar à 18:06 »
+        var theme: String? = nil  // 12/12 : theme choisi dans l'app -> fond de la carte (gold = Istabraq)
     }
 }

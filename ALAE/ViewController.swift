@@ -1111,7 +1111,8 @@ enum AlaeDirect {
             debut: Date(timeIntervalSince1970: body["debut"] as? Double ?? 0),
             fin: Date(timeIntervalSince1970: body["fin"] as? Double ?? 0),
             titre: body["titre"] as? String ?? "",
-            heure: body["heure"] as? String ?? "")
+            heure: body["heure"] as? String ?? "",
+            theme: body["theme"] as? String)
         Task { @MainActor in await AlaeDirect.mettre(actif, etat) }
     }
 
