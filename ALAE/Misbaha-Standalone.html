@@ -15051,9 +15051,10 @@ window.alaeSyncRamadan = function (lang) {
     else if (a.maghrib && now >= a.maghrib && jeune(jour(1))) c = { g: 'sahour', debut: a.maghrib, fin: dem.fajr };
     if (!c || !c.debut || !c.fin || !o.direct) { pont.postMessage({ type: 'directRamadan', enabled: false }); return; }
     const T = { fr: ['Iftar dans', 'Fin du sahour dans'], en: ['Iftar in', 'Suhoor ends in'], tur: ['İftara kalan', 'Sahur bitimine kalan'], ind: ['Berbuka dalam', 'Sahur berakhir dalam'], ar: ['الإفطار بعد', 'ينتهي السحور بعد'] }[lang] || ['Iftar dans', 'Fin du sahour dans'];
-    const P = lang === 'ar' ? ['المغرب', 'الفجر'] : ['Maghrib', 'Fajr'];
+    /* 11/12 : « Iftar à 18:08 » / « Sahour jusqu'à 05:26 » au lieu de « Maghrib · 18:08 » (ALAE). */
+    const P = { fr: [h => 'Iftar à ' + h, h => "Sahour jusqu'à " + h], en: [h => 'Iftar at ' + h, h => 'Suhoor until ' + h], tur: [h => 'İftar ' + h, h => 'Sahur ' + h + "'e kadar"], ind: [h => 'Berbuka pukul ' + h, h => 'Sahur hingga ' + h], ar: [h => 'الإفطار ' + h, h => 'السحور حتى ' + h] }[lang] || [h => 'Iftar à ' + h, h => "Sahour jusqu'à " + h];
     const i = c.g === 'iftar' ? 0 : 1;
-    pont.postMessage({ type: 'directRamadan', enabled: true, debut: c.debut.getTime() / 1000, fin: c.fin.getTime() / 1000, titre: T[i], heure: P[i] + ' · ' + z(c.fin.getHours()) + ':' + z(c.fin.getMinutes()) });
+    pont.postMessage({ type: 'directRamadan', enabled: true, debut: c.debut.getTime() / 1000, fin: c.fin.getTime() / 1000, titre: T[i], heure: P[i](z(c.fin.getHours()) + ':' + z(c.fin.getMinutes())) });
   } catch (e) {}
 };
 function RamadanScreen({ lang = 'fr' }) {
