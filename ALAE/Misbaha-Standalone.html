@@ -15177,7 +15177,7 @@ function RamadanScreen({ lang = 'fr' }) {
   const pilule = (lib, onClick, plein, off) => h('button', { onClick, disabled: !!off, style: { alignSelf: 'center', padding: '9px 22px', borderRadius: 20, cursor: 'pointer', fontFamily: ui, fontSize: isAr ? 16 : 13, fontWeight: 600, border: plein ? 'none' : '1px solid rgba(182,127,78,0.75)', background: plein ? 'linear-gradient(180deg,' + T.goldLight + ',' + T.gold + ')' : 'rgba(24,24,27,0.6)', color: plein ? '#1C130C' : T.goldLight, opacity: off ? 0.65 : 1 } }, lib);
   const rond = (lib, onClick, aria) => h('button', { onClick, 'aria-label': aria, style: { width: 40, height: 40, borderRadius: 20, padding: 0, cursor: 'pointer', border: '1px solid rgba(182,127,78,0.75)', background: 'rgba(24,24,27,0.6)', color: T.goldLight, fontFamily: num, fontSize: 24, lineHeight: 1 } }, lib);
   let statut = '';
-  if (ra && ra.etat === 'pendant') statut = L.jour + ' ' + ra.jour + ' · ' + ra.annee;
+  if (ra && ra.etat === 'pendant') statut = lang === 'ar' ? ra.jour + ' رمضان ' + ra.annee : ra.jour + (lang === 'tur' ? ' Ramazan ' : ' Ramadan ') + ra.annee;
   else if (ra && ra.etat === 'apres') statut = L.fini + ' · ' + ra.annee;
   else if (ra) statut = L.vers + ' ' + ra.debut.toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
   /* 30/11 : section protegee « Moudhakkirat an-Nisa » (idee de l'epouse d'ALAE). Une fois activee, le detail des jours
