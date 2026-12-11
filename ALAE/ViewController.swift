@@ -663,29 +663,92 @@ class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
             let q = (body["q"] as? String) ?? "mosquée"
             let lat = (body["lat"] as? NSNumber)?.doubleValue
             let lon = (body["lon"] as? NSNumber)?.doubleValue
-            let req = MKLocalSearch.Request()
-            req.naturalLanguageQuery = q
-            req.resultTypes = .pointOfInterest
-            var centre: CLLocation? = nil
-            if let la = lat, let lo = lon {
-                centre = CLLocation(latitude: la, longitude: lo)
-                req.region = MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: la, longitude: lo),
-                                                latitudinalMeters: 15000, longitudinalMeters: 15000)
-            }
-            MKLocalSearch(request: req).start { [weak self] resp, _ in
-                var liste: [[String: Any]] = []
-                for it in resp?.mapItems ?? [] {
-                    let c = it.placemark.coordinate
-                    var d: Double = -1
-                    if let ce = centre { d = ce.distance(from: CLLocation(latitude: c.latitude, longitude: c.longitude)) }
-                    liste.append(["n": it.name ?? "", "a": it.placemark.title ?? "", "la": c.latitude, "lo": c.longitude, "d": d])
+            // 11/12 : « pres de moi » -> plusieurs langues a la fois, 5 km max (20 km si rien).
+            // Ville tapee (ex. Bruxelles) -> toute la ville, en plusieurs langues, decoupee en 5 zones.
+            // (avant, en arabe, Apple Plans renvoyait une mosquee a Dubai).
+            let proche = (body["proche"] as? Bool) ?? false
+            let ville = ((body["ville"] as? String) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            var moi: CLLocation? = nil
+            if let la = lat, let lo = lon { moi = CLLocation(latitude: la, longitude: lo) }
+            let langues = ["mosque", "mosquée", "moskee", "Moschee", "مسجد", "masjid", "cami", "islamic centre"]
+
+            // Lance les recherches (mots x zones), garde ce qui est dans le rayon, trie, renvoie au JS.
+            let lancer: ([String], CLLocation?, Double, [CLLocationCoordinate2D], Double, Double) -> Void = { [weak self] mots, ref, rayon, zones, span, secours in
+                let groupe = DispatchGroup()
+                let verrou = NSLock()
+                var trouves: [MKMapItem] = []
+                let zs: [CLLocationCoordinate2D?] = zones.isEmpty ? [nil] : zones.map { Optional($0) }
+                for z in zs {
+                    for m in mots {
+                        let req = MKLocalSearch.Request()
+                        req.naturalLanguageQuery = m
+                        req.resultTypes = .pointOfInterest
+                        if let c = z { req.region = MKCoordinateRegion(center: c, latitudinalMeters: span, longitudinalMeters: span) }
+                        groupe.enter()
+                        MKLocalSearch(request: req).start { resp, _ in
+                            verrou.lock(); trouves.append(contentsOf: resp?.mapItems ?? []); verrou.unlock()
+                            groupe.leave()
+                        }
+                    }
                 }
-                if centre != nil { liste.sort { ($0["d"] as? Double ?? 0) < ($1["d"] as? Double ?? 0) } }
-                var json = "[]"
-                if let data = try? JSONSerialization.data(withJSONObject: liste),
-                   let str = String(data: data, encoding: .utf8) { json = str }
-                let js = "if(window.__alaeMosqRes)window.__alaeMosqRes(\(id),\(json));"
-                DispatchQueue.main.async { self?.webView.evaluateJavaScript(js, completionHandler: nil) }
+                groupe.notify(queue: .global(qos: .userInitiated)) {
+                    var tous: [[String: Any]] = []
+                    var vus = Set<String>()
+                    for it in trouves {
+                        let c = it.placemark.coordinate
+                        let cle = String(format: "%.4f,%.4f", c.latitude, c.longitude)
+                        if vus.contains(cle) { continue }
+                        vus.insert(cle)
+                        let pt = CLLocation(latitude: c.latitude, longitude: c.longitude)
+                        var dr: Double = -1
+                        if let r = ref { dr = r.distance(from: pt) }
+                        var d: Double = -1
+                        if let mo = moi { d = mo.distance(from: pt) }
+                        tous.append(["n": it.name ?? "", "a": it.placemark.title ?? "", "la": c.latitude, "lo": c.longitude, "d": d, "dr": dr])
+                    }
+                    var liste = tous
+                    if ref != nil && rayon > 0 {
+                        liste = tous.filter { ($0["dr"] as? Double ?? 0) <= rayon }
+                        if liste.isEmpty && secours > 0 { liste = tous.filter { ($0["dr"] as? Double ?? 0) <= secours } }
+                    }
+                    let cleTri = moi != nil ? "d" : "dr"
+                    liste.sort { ($0[cleTri] as? Double ?? 0) < ($1[cleTri] as? Double ?? 0) }
+                    var json = "[]"
+                    if let data = try? JSONSerialization.data(withJSONObject: liste),
+                       let str = String(data: data, encoding: .utf8) { json = str }
+                    let js = "if(window.__alaeMosqRes)window.__alaeMosqRes(\(id),\(json));"
+                    DispatchQueue.main.async { self?.webView.evaluateJavaScript(js, completionHandler: nil) }
+                }
+            }
+
+            if !ville.isEmpty {
+                // Toute la ville : on trouve son centre et sa taille, puis on cherche au centre + 4 quartiers.
+                CLGeocoder().geocodeAddressString(ville) { marques, _ in
+                    guard let pm = marques?.first, let loc = pm.location else {
+                        lancer([q], nil, 0, moi.map { [$0.coordinate] } ?? [], 15000, 0)
+                        return
+                    }
+                    var rayon: Double = 8000
+                    if let cr = pm.region as? CLCircularRegion { rayon = min(max(cr.radius, 4000), 15000) }
+                    let c = loc.coordinate
+                    let dLat = (rayon / 2) / 111000.0
+                    let dLon = (rayon / 2) / (111000.0 * max(cos(c.latitude * .pi / 180), 0.2))
+                    let zones = [c,
+                                 CLLocationCoordinate2D(latitude: c.latitude + dLat, longitude: c.longitude + dLon),
+                                 CLLocationCoordinate2D(latitude: c.latitude + dLat, longitude: c.longitude - dLon),
+                                 CLLocationCoordinate2D(latitude: c.latitude - dLat, longitude: c.longitude + dLon),
+                                 CLLocationCoordinate2D(latitude: c.latitude - dLat, longitude: c.longitude - dLon)]
+                    var mots = [q]
+                    for m in ["mosque", "mosquée", "moskee", "مسجد", "cami"] where !mots.contains(m) { mots.append(m) }
+                    lancer(mots, loc, rayon * 1.15, zones, rayon * 1.2, 0)
+                }
+            } else if proche, let mo = moi {
+                var mots = [q]
+                for m in langues where !mots.contains(m) { mots.append(m) }
+                lancer(mots, mo, 5000, [mo.coordinate], 10000, 20000)
+            } else {
+                // Nom de mosquee tape : comme avant (autour de moi si la position est connue).
+                lancer([q], moi, 0, moi.map { [$0.coordinate] } ?? [], 15000, 0)
             }
             return
         }

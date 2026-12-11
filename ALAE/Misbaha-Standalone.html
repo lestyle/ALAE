@@ -15394,11 +15394,11 @@ function MosqueesScreen({ lang = 'fr' }) {
   const serif = isAr ? 'Amiri, serif' : '"Cormorant Garamond", serif';
   /* 01/12 : liste des mosquees DANS l'app (Apple Plans via Swift). Sans le pont iPhone : Google Maps comme avant. */
   const T = {
-    fr: { rech: 'Recherche…', vide: 'Aucune mosquée trouvée ici.', err: 'Recherche impossible pour le moment.', pos: 'Autorisez la position pour voir les mosquées proches, ou tapez une ville.', go: 'Y aller', fermer: 'Fermer', gm: 'Voir dans Google Maps', note: 'La recherche passe par Apple Plans. ALAE n’enregistre pas votre position. La liste peut être incomplète.' },
-    en: { rech: 'Searching…', vide: 'No mosque found here.', err: 'Search unavailable right now.', pos: 'Allow location to see nearby mosques, or type a city.', go: 'Directions', fermer: 'Close', gm: 'View in Google Maps', note: 'The search goes through Apple Maps. ALAE does not store your location. The list may be incomplete.' },
-    tur: { rech: 'Aranıyor…', vide: 'Burada cami bulunamadı.', err: 'Arama şu anda yapılamıyor.', pos: 'Yakındaki camileri görmek için konuma izin verin veya bir şehir yazın.', go: 'Yol tarifi', fermer: 'Kapat', gm: 'Google Haritalar’da gör', note: 'Arama Apple Haritalar üzerinden yapılır. ALAE konumunuzu saklamaz. Liste eksik olabilir.' },
-    ind: { rech: 'Mencari…', vide: 'Tidak ada masjid ditemukan di sini.', err: 'Pencarian tidak tersedia saat ini.', pos: 'Izinkan lokasi untuk melihat masjid terdekat, atau ketik nama kota.', go: 'Rute', fermer: 'Tutup', gm: 'Lihat di Google Maps', note: 'Pencarian melalui Apple Maps. ALAE tidak menyimpan lokasi Anda. Daftar mungkin tidak lengkap.' },
-    ar: { rech: 'جارٍ البحث…', vide: 'لم يتم العثور على مسجد هنا.', err: 'البحث غير متاح حاليًا.', pos: 'اسمح بالموقع لعرض المساجد القريبة، أو اكتب اسم مدينة.', go: 'الاتجاهات', fermer: 'إغلاق', gm: 'عرض في خرائط Google', note: 'يتم البحث عبر خرائط Apple. لا يحفظ آلاء موقعك. قد تكون القائمة غير كاملة.' }
+    fr: { nb: n => n + (n > 1 ? ' mosquées trouvées' : ' mosquée trouvée'), rech: 'Recherche…', vide: 'Aucune mosquée trouvée ici.', err: 'Recherche impossible pour le moment.', pos: 'Autorisez la position pour voir les mosquées proches, ou tapez une ville.', go: 'Y aller', fermer: 'Fermer', gm: 'Voir dans Google Maps', note: 'La recherche passe par Apple Plans. ALAE n’enregistre pas votre position. La liste peut être incomplète.' },
+    en: { nb: n => n + (n > 1 ? ' mosques found' : ' mosque found'), rech: 'Searching…', vide: 'No mosque found here.', err: 'Search unavailable right now.', pos: 'Allow location to see nearby mosques, or type a city.', go: 'Directions', fermer: 'Close', gm: 'View in Google Maps', note: 'The search goes through Apple Maps. ALAE does not store your location. The list may be incomplete.' },
+    tur: { nb: n => n + ' cami bulundu', rech: 'Aranıyor…', vide: 'Burada cami bulunamadı.', err: 'Arama şu anda yapılamıyor.', pos: 'Yakındaki camileri görmek için konuma izin verin veya bir şehir yazın.', go: 'Yol tarifi', fermer: 'Kapat', gm: 'Google Haritalar’da gör', note: 'Arama Apple Haritalar üzerinden yapılır. ALAE konumunuzu saklamaz. Liste eksik olabilir.' },
+    ind: { nb: n => n + ' masjid ditemukan', rech: 'Mencari…', vide: 'Tidak ada masjid ditemukan di sini.', err: 'Pencarian tidak tersedia saat ini.', pos: 'Izinkan lokasi untuk melihat masjid terdekat, atau ketik nama kota.', go: 'Rute', fermer: 'Tutup', gm: 'Lihat di Google Maps', note: 'Pencarian melalui Apple Maps. ALAE tidak menyimpan lokasi Anda. Daftar mungkin tidak lengkap.' },
+    ar: { nb: n => 'تم العثور على ' + n + (n > 2 && n < 11 ? ' مساجد' : ' مسجد'), rech: 'جارٍ البحث…', vide: 'لم يتم العثور على مسجد هنا.', err: 'البحث غير متاح حاليًا.', pos: 'اسمح بالموقع لعرض المساجد القريبة، أو اكتب اسم مدينة.', go: 'الاتجاهات', fermer: 'إغلاق', gm: 'عرض في خرائط Google', note: 'يتم البحث عبر خرائط Apple. لا يحفظ آلاء موقعك. قد تكون القائمة غير كاملة.' }
   };
   const tr = T[lang] || T.fr;
   const pont = (() => { try { return !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.alae); } catch (e) { return false; } })();
@@ -15414,19 +15414,19 @@ function MosqueesScreen({ lang = 'fr' }) {
     let fini = false;
     const fin = (etat, items) => { if (fini) return; fini = true; setListe({ etat: etat, items: items || [], q: t }); };
     setListe({ etat: 'charge', items: [], q: t });
-    setTimeout(() => fin('err'), 15000);
+    setTimeout(() => fin('err'), 20000);
     const lien = window.alaeLienMosquees(t, lang);
     const q = decodeURIComponent(lien.split('query=')[1] || '');
     window.__alaeMosqRes = (rid, a) => {
       if (rid !== id) return;
       const re = /mosqu|masjid|mesjid|\bcami|camii|moskee|moschee|islam|musalla|muslim|musulman|مسجد|جامع|مصلى/i;
-      const r = (Array.isArray(a) ? a : []).filter(x => re.test(x.n || '')).slice(0, 20);
+      const r = (Array.isArray(a) ? a : []).filter(x => re.test(x.n || '')).slice(0, t ? 80 : 30);
       fin(r.length ? 'ok' : 'vide', r);
     };
     window.alaePos({ maxAge: 600000, timeout: 8000 }).catch(() => null).then(p => {
       if (fini) return;
       if (!t && !p) return fin('pos');
-      try { window.webkit.messageHandlers.alae.postMessage({ type: 'mosqueSearch', id: id, q: q, lat: p ? p.lat : null, lon: p ? p.lon : null }); } catch (e) { fin('err'); }
+      try { window.webkit.messageHandlers.alae.postMessage({ type: 'mosqueSearch', id: id, q: q, proche: !t, ville: (t && !/mosqu|masjid|mesjid|\bcami\b|camii|مسجد|جامع/i.test(t)) ? t.trim() : '', lat: p ? p.lat : null, lon: p ? p.lon : null }); } catch (e) { fin('err'); }
     });
   };
   const dist = d => d == null || d < 0 ? '' : d < 1000 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toFixed(1) + ' km';
@@ -15435,6 +15435,7 @@ function MosqueesScreen({ lang = 'fr' }) {
       h('div', { style: { fontFamily: serif, fontSize: 22, color: '#F7E4C8', textShadow: '0 1px 3px #000, 0 0 14px #000' } }, l.sous),
       h('button', { onClick: () => setListe(null), 'aria-label': tr.fermer, style: { border: '1px solid rgba(216,180,138,0.5)', background: 'rgba(0,0,0,0.5)', color: '#EDC892', borderRadius: 18, padding: '8px 16px', fontFamily: ui, fontSize: 14, cursor: 'pointer' } }, tr.fermer)),
     liste.etat === 'charge' && h('div', { style: { textAlign: 'center', color: '#E4CBA9', fontFamily: ui, fontSize: 15, padding: '40px 0' } }, tr.rech),
+    liste.etat === 'ok' && h('div', { style: { textAlign: 'center', fontFamily: ui, fontSize: 14, color: '#EDC892', margin: '0 0 12px', textShadow: '0 1px 4px #000' } }, tr.nb(liste.items.length) + (liste.q ? ' · ' + liste.q : '')),
     liste.etat === 'ok' && liste.items.map((m, k) => h('div', { key: k, style: { display: 'flex', alignItems: 'center', gap: 12, padding: '14px 14px', marginBottom: 10, borderRadius: 18, background: 'linear-gradient(180deg, rgba(34,24,16,0.62), rgba(10,8,8,0.72))', WebkitBackdropFilter: 'blur(10px)', backdropFilter: 'blur(10px)', border: '1px solid rgba(232,194,140,0.55)', boxShadow: '0 8px 22px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,235,205,0.18)' } },
       h('div', { style: { flex: 1, minWidth: 0 } },
         h('div', { style: { fontFamily: serif, fontSize: 18, fontWeight: 700, color: '#F7E4C8', lineHeight: 1.2 } }, m.n),
