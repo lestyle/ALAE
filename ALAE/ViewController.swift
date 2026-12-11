@@ -663,21 +663,47 @@ class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
             let q = (body["q"] as? String) ?? "mosquée"
             let lat = (body["lat"] as? NSNumber)?.doubleValue
             let lon = (body["lon"] as? NSNumber)?.doubleValue
-            let req = MKLocalSearch.Request()
-            req.naturalLanguageQuery = q
-            req.resultTypes = .pointOfInterest
+            // 11/12 : « pres de moi » -> plusieurs langues a la fois + 30 km max
+            // (avant, en arabe, Apple Plans renvoyait une mosquee a Dubai).
+            let proche = (body["proche"] as? Bool) ?? false
             var centre: CLLocation? = nil
+            var region: MKCoordinateRegion? = nil
             if let la = lat, let lo = lon {
                 centre = CLLocation(latitude: la, longitude: lo)
-                req.region = MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: la, longitude: lo),
-                                                latitudinalMeters: 15000, longitudinalMeters: 15000)
+                region = MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: la, longitude: lo),
+                                            latitudinalMeters: 15000, longitudinalMeters: 15000)
             }
-            MKLocalSearch(request: req).start { [weak self] resp, _ in
+            var mots = [q]
+            if proche && centre != nil {
+                for m in ["mosque", "mosquée", "moskee", "Moschee", "مسجد", "masjid", "cami", "islamic centre"] where !mots.contains(m) {
+                    mots.append(m)
+                }
+            }
+            let groupe = DispatchGroup()
+            let verrou = NSLock()
+            var trouves: [MKMapItem] = []
+            for m in mots {
+                let req = MKLocalSearch.Request()
+                req.naturalLanguageQuery = m
+                req.resultTypes = .pointOfInterest
+                if let r = region { req.region = r }
+                groupe.enter()
+                MKLocalSearch(request: req).start { resp, _ in
+                    verrou.lock(); trouves.append(contentsOf: resp?.mapItems ?? []); verrou.unlock()
+                    groupe.leave()
+                }
+            }
+            groupe.notify(queue: .global(qos: .userInitiated)) { [weak self] in
                 var liste: [[String: Any]] = []
-                for it in resp?.mapItems ?? [] {
+                var vus = Set<String>()
+                for it in trouves {
                     let c = it.placemark.coordinate
+                    let cle = String(format: "%.4f,%.4f", c.latitude, c.longitude)
+                    if vus.contains(cle) { continue }
+                    vus.insert(cle)
                     var d: Double = -1
                     if let ce = centre { d = ce.distance(from: CLLocation(latitude: c.latitude, longitude: c.longitude)) }
+                    if proche && centre != nil && d > 30000 { continue }
                     liste.append(["n": it.name ?? "", "a": it.placemark.title ?? "", "la": c.latitude, "lo": c.longitude, "d": d])
                 }
                 if centre != nil { liste.sort { ($0["d"] as? Double ?? 0) < ($1["d"] as? Double ?? 0) } }

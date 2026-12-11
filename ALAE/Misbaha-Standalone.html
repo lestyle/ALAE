@@ -15425,7 +15425,7 @@ function MosqueesScreen({ lang = 'fr' }) {
     window.alaePos({ maxAge: 600000, timeout: 8000 }).catch(() => null).then(p => {
       if (fini) return;
       if (!t && !p) return fin('pos');
-      try { window.webkit.messageHandlers.alae.postMessage({ type: 'mosqueSearch', id: id, q: q, lat: p ? p.lat : null, lon: p ? p.lon : null }); } catch (e) { fin('err'); }
+      try { window.webkit.messageHandlers.alae.postMessage({ type: 'mosqueSearch', id: id, q: q, proche: !t, lat: p ? p.lat : null, lon: p ? p.lon : null }); } catch (e) { fin('err'); }
     });
   };
   const dist = d => d == null || d < 0 ? '' : d < 1000 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toFixed(1) + ' km';
