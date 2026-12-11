@@ -865,6 +865,7 @@ struct AlaeDirectView: View {
             ProgressView(timerInterval: etat.debut...etat.fin, countsDown: false,
                          label: { EmptyView() }, currentValueLabel: { EmptyView() })
                 .tint(kOrBarre)
+                .shadow(color: kOrBarre.opacity(0.55), radius: 3)   // 12/12 : leger halo dore fixe (ALAE)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 11)
