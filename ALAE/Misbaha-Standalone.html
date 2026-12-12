@@ -15059,7 +15059,7 @@ window.alaeSyncRamadan = function (lang) {
     /* 11/12 : « Iftar à 18:08 » / « Sahour jusqu'à 05:26 » au lieu de « Maghrib · 18:08 » (ALAE). */
     const P = { fr: [h => 'Iftar à ' + h, h => "Sahour jusqu'à " + h], en: [h => 'Iftar at ' + h, h => 'Suhoor until ' + h], tur: [h => 'İftar ' + h, h => 'Sahur ' + h + "'e kadar"], ind: [h => 'Berbuka pukul ' + h, h => 'Sahur hingga ' + h], ar: [h => 'الإفطار ' + h, h => 'السحور حتى ' + h] }[lang] || [h => 'Iftar à ' + h, h => "Sahour jusqu'à " + h];
     const i = c.g === 'iftar' ? 0 : 1;
-    pont.postMessage({ type: 'directRamadan', enabled: true, debut: c.debut.getTime() / 1000, fin: c.fin.getTime() / 1000, titre: T[i], heure: P[i](z(c.fin.getHours()) + ':' + z(c.fin.getMinutes())), theme: (JSON.parse(localStorage.getItem('misbaha.v1') || '{}').theme) || 'gold' });
+    pont.postMessage({ type: 'directRamadan', enabled: true, debut: c.debut.getTime() / 1000, fin: c.fin.getTime() / 1000, titre: T[i], heure: P[i](z(c.fin.getHours()) + ':' + z(c.fin.getMinutes())), theme: (t => t === 'copper' ? 'akmam' : t)(JSON.parse(localStorage.getItem('misbaha.v1') || '{}').theme) || 'gold' });
   } catch (e) {}
 };
 function RamadanScreen({ lang = 'fr' }) {
