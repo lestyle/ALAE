@@ -854,6 +854,8 @@ class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
         if type == "widgetRamadan" {
             if let ud = UserDefaults(suiteName: appGroupID) {
                 ud.set(body["juz"] as? Int ?? 0, forKey: "ramadanJuz")
+                ud.set(body["khatmas"] as? Int ?? 0, forKey: "alaeKhatmas")     // 12/12 : Coran termine N fois (ALAE)
+                ud.set(body["juzCycle"] as? Int ?? 0, forKey: "alaeJuzCycle")   // 12/12 : juz de la khatma en cours
                 ud.set(body["debut"] as? String ?? "", forKey: "ramadanDebut")
                 ud.set(body["longueur"] as? Int ?? 30, forKey: "ramadanLongueur")
                 ud.set(body["lang"] as? String ?? "fr", forKey: "alaeLangue")

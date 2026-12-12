@@ -364,7 +364,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
    Les donnees de la section protegee ne sont JAMAIS mises dans la copie.
    Tant que cette installation n'est pas « liee », elle n'ecrit rien : une app vide ne remplace pas une bonne copie. */
 (function(){
-  var CLES=['misbaha.v1','misbaha.quran.v3','misbaha.quran.v4','alae.ramadan','alae.series','alae.series.etat','alae.defis','alae.qa.favs','alae.rappels','alae.a11y'];
+  var CLES=['misbaha.v1','misbaha.quran.v3','misbaha.quran.v4','alae.ramadan','alae.series','alae.series.etat','alae.defis','alae.qa.favs','alae.rappels','alae.a11y','alae.lecture'];
   var MAX=900000; /* limite Apple : 1 Mo */
   function lire(t,d){ try{ var v=JSON.parse(t); return (v&&typeof v==='object')?v:d; }catch(e){ return d; } }
   function octets(t){ return new TextEncoder().encode(t).length; }
@@ -419,6 +419,13 @@ input,textarea{-webkit-user-select:text;user-select:text}
       }
       if(L.nisa||L.prive){ o.nisa=L.nisa; o.prive=L.prive; o.rappel=L.rappel; o.faits=L.faits; o.annees=Object.assign({},o.annees); for(q in o.annees) o.annees[q].jours=((L.annees||{})[q]||{}).jours||{}; }
       r['alae.ramadan']=JSON.stringify(o);
+    }
+    /* 12/12 : lecture — le nombre de khatmas ne recule jamais (ALAE) */
+    if(local['alae.lecture'] && copie['alae.lecture']){
+      var La=lire(local['alae.lecture'],{}), Lb=lire(copie['alae.lecture'],{});
+      var Lg=(La.khatmas||0)>(Lb.khatmas||0)?La:((Lb.khatmas||0)>(La.khatmas||0)?Lb:null);
+      if(!Lg){ Lg=Lb; Lg.lues=Object.assign({},Lb.lues||{},La.lues||{}); var rr={},y; for(y in (Lb.ramadan||{})) rr[y]=Lb.ramadan[y]; for(y in (La.ramadan||{})) rr[y]=Math.max(rr[y]||0,La.ramadan[y]); Lg.ramadan=rr; }
+      r['alae.lecture']=JSON.stringify(Lg);
     }
     return r;
   }
@@ -5834,11 +5841,13 @@ function Chapelet({
   React.useEffect(() => { if (!_laying) return; const t = setTimeout(() => _layTick(x => x + 1), 3900 - (Date.now() - _layT.current) + 30); return () => clearTimeout(t); }, [_laying]);
   /* disposition exacte de la niyya : [x, y, taille] releves sur l'ecran niyya */
   const _niyya = (i) => { const q = [[225.6,628.1,0.755],[227.5,629.2,0.755],[270.5,619.7,0.755],[282.7,619.5,0.755],[209.5,618.9,0.755],[297.5,618.7,0.755],[314.7,621.7,0.755],[255.5,625.4,0.755],[267.2,619.1,0.755],[299.9,660.1,1.35],[267.4,629.0,0.755],[265.8,626.5,0.755],[304.6,618.5,0.755],[284.6,624.1,0.755],[224.9,624.6,0.755],[278.7,623.0,0.755],[187.7,619.5,0.755],[190.0,622.8,0.755],[212.0,622.7,0.755],[156.7,620.2,0.755],[149.3,624.8,0.755],[177.2,657.2,1.191],[156.7,626.3,0.755],[119.9,626.9,0.755],[144.9,627.0,0.755],[129.7,622.5,0.755],[186.1,618.3,0.755],[154.0,629.0,0.755],[93.2,624.8,0.755],[174.6,620.9,0.755],[173.1,627.9,0.755],[187.9,624.0,0.755],[160.4,619.0,0.755]][i % 33]; return { x: q[0], y: q[1], z: q[2] }; };
+  const _SOL_DY = 112;
   const _pile = (i) => {
     /* 21/10 : disposition reprise de la photo choisie par ALAE (sibha cassee), vue de face : 8 perles encore sur le fil pres du pompon, les autres eparpillees (ALAE). */
     /* 29/11 : disposition au sol validee par ALAE (perles reunies au milieu, un peu espacees, 2 un peu a l'ecart). */
     const T = [[134.3, 669.4],[149.4, 672.1],[170.8, 668.2],[186.0, 670.8],[199.8, 669.6],[215.1, 671.3],[232.7, 670.9],[249.1, 666.7],[265.5, 666.8],[113.9, 682.3],[132.4, 688.5],[147.7, 689.0],[161.1, 686.3],[186.3, 690.8],[199.5, 688.5],[217.3, 689.1],[231.3, 685.8],[253.3, 689.4],[272.7, 686.7],[286.0, 686.9],[103.1, 715.6],[133.4, 703.4],[150.2, 707.5],[172.6, 706.1],[189.1, 705.5],[205.3, 706.5],[222.8, 707.5],[247.3, 702.9],[261.4, 707.4],[298.1, 712.4],[161.1, 686.3],[186.3, 690.8],[199.5, 688.5]];
-    return _niyya(i);
+    /* 12/12 : perles au sol descendues au niveau des 2 boutons du bas (actualiser / vibration), un peu au-dessus (ALAE) */
+    const _n = _niyya(i); return { x: _n.x, y: _n.y + _SOL_DY, z: _n.z };
   };
   const _pileStyle = (b, i) => {
     if (style !== 'fullRing') return {};
@@ -10753,7 +10762,20 @@ function CommunityScreen({
     strokeWidth: "1.5",
     strokeLinecap: "round",
     strokeLinejoin: "round"
-  }))), !q && data.favs.length > 0 && /*#__PURE__*/React.createElement("div", {
+  }))), !q && (() => {
+    /* 12/12 : khatma en cours et nombre de fois ou le Coran a ete termine (ALAE) */
+    const Lc = window.alaeLecture; if (!Lc) return null;
+    const lu = Lc.lire(), j = Lc.juzCycle(lu), k = Lc.khatmas(lu);
+    const t = { fr: ['Khatma en cours', 'juz'], en: ['Current khatma', 'juz'], tur: ['Devam eden hatim', 'cüz'], ind: ['Khatam berjalan', 'juz'], ar: ['الخَتْمة الحالية', 'جزء'] }[lang] || ['Khatma en cours', 'juz'];
+    const h = React.createElement;
+    return h('div', { style: { marginBottom: 14, padding: '12px 14px', borderRadius: 15, background: 'rgba(18,14,9,0.6)', boxShadow: 'inset 0 0 0 0.5px rgba(232,200,140,0.16)', direction: isAr ? 'rtl' : 'ltr' } },
+      h('div', { style: { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 } },
+        h('div', { style: { fontFamily: isAr ? 'Amiri, serif' : '-apple-system,sans-serif', fontSize: isAr ? 16 : 12.5, letterSpacing: isAr ? 0 : '0.06em', color: T.goldLight } }, t[0]),
+        h('div', { style: { fontFamily: 'Georgia, serif', fontSize: 20, color: T.text, direction: 'ltr' } }, j, h('span', { style: { fontSize: 13, color: T.textMuted } }, ' / 30 ' + t[1]))),
+      h('div', { style: { height: 4, borderRadius: 2, marginTop: 8, background: 'rgba(216,180,138,0.16)', overflow: 'hidden' } },
+        h('div', { style: { height: '100%', width: j / 30 * 100 + '%', background: 'linear-gradient(90deg,#B67F4E,#E8C88C)' } })),
+      k > 0 && h('div', { style: { marginTop: 8, fontFamily: isAr ? 'Amiri, serif' : '-apple-system,sans-serif', fontSize: isAr ? 15 : 12, color: '#EDC892', textAlign: 'center' } }, '✦ ' + window.alaeTexteKhatmas(k, lang)));
+  })(), !q && data.favs.length > 0 && /*#__PURE__*/React.createElement("div", {
     style: {
       marginBottom: 14
     }
@@ -10841,6 +10863,8 @@ function SurahReader({
   };
   const total = SUR.pages || SUR.count || 1;
   const [page, setPage] = React.useState(startPage);
+  /* 12/12 : page restee 12 s a l'ecran = page lue (juz et khatmas, ALAE) */
+  React.useEffect(() => { const t = setTimeout(() => { try { window.alaeLecture && window.alaeLecture.noter(SUR.n, page); } catch (e) {} }, 12000); return () => clearTimeout(t); }, [page]);
   const [loaded, setLoaded] = React.useState(false);
   const [dir, setDir] = React.useState(1);
   /* 15/11 : tour de page (ALAE) — la page qui part pivote autour de la reliure (droite), reflet d'or, onde de lumiere sur la soie, poussiere d'or. Coupe si « reduire les animations ». */
@@ -15037,6 +15061,47 @@ window.alaeCroissantMenu = function () {
 };
 /* 30/11 : ecran verrouille (ALAE) — envoie aux widgets les juz et les dates, et pilote le compte a rebours en direct.
    Rien de la section protegee n'est envoye. */
+/* 12/12 : lecture du Coran (ALAE) — une page restee 12 s a l'ecran compte comme lue.
+   Toutes les pages lues (657 images du mushaf de l'app) = une khatma de plus, puis on recommence.
+   Pendant le Ramadan, chaque nouvelle page lue compte aussi pour les juz du Ramadan. */
+/* 12/12 : « Coran terminé 2 fois » (ALAE) */
+window.alaeTexteKhatmas = (n, lang) => ({
+  fr: n === 1 ? 'Coran terminé 1 fois' : 'Coran terminé ' + n + ' fois',
+  en: n === 1 ? 'Quran completed once' : 'Quran completed ' + n + ' times',
+  tur: "Kur'an " + n + ' kez hatmedildi',
+  ind: "Khatam Al-Qur'an " + n + ' kali',
+  ar: 'خَتَمْتَ القرآن ' + (n === 1 ? 'مرّة واحدة' : n === 2 ? 'مرّتين' : n + ' مرّات')
+}[lang] || ('Coran terminé ' + n + ' fois'));
+window.alaeLecture = (function () {
+  const CLE = 'alae.lecture';
+  const lire = () => { try { return JSON.parse(localStorage.getItem(CLE)) || {}; } catch (e) { return {}; } };
+  const total = () => ((window.QURAN_SURAHS || []).reduce((a, x) => a + (x.pages || 0), 0)) || 657;
+  const vers30 = n => Math.floor(n / total() * 30 + 1e-9);
+  return {
+    lire: lire,
+    total: total,
+    /* juz de la khatma en cours (0 a 30) */
+    juzCycle: o => vers30(Object.keys((o || lire()).lues || {}).length),
+    khatmas: o => (o || lire()).khatmas || 0,
+    /* juz lus dans l'app pendant le Ramadan de cette annee */
+    juzRamadan: an => vers30(((lire().ramadan || {})[an]) || 0),
+    noter: function (n, p) {
+      if (!n || !p) return;
+      const o = lire(); o.lues = o.lues || {};
+      const k = n + ':' + p;
+      if (o.lues[k]) return;
+      o.lues[k] = 1;
+      try {
+        const r = JSON.parse(localStorage.getItem('alae.ramadan') || '{}') || {};
+        const ra = window.alaeRamadan && window.alaeRamadan(new Date(), r.decalage || 0);
+        if (ra && ra.etat === 'pendant') { o.ramadan = o.ramadan || {}; o.ramadan[ra.annee] = (o.ramadan[ra.annee] || 0) + 1; }
+      } catch (e) {}
+      if (Object.keys(o.lues).length >= total()) { o.khatmas = (o.khatmas || 0) + 1; o.lues = {}; o.derniere = Date.now(); }
+      try { localStorage.setItem(CLE, JSON.stringify(o)); } catch (e) {}
+      try { window.alaeSyncRamadan && window.alaeSyncRamadan(window.__alaeLangue || 'fr'); } catch (e) {}
+    }
+  };
+})();
 window.alaeSyncRamadan = function (lang) {
   try {
     const pont = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.alae;
@@ -15045,8 +15110,11 @@ window.alaeSyncRamadan = function (lang) {
     const now = new Date(), ra = window.alaeRamadan(now, o.decalage || 0);
     if (!ra) return;
     const z = n => String(n).padStart(2, '0');
-    const juz = ra.etat === 'avant' ? 0 : (((o.annees || {})[ra.annee] || {}).juz || 0);
-    pont.postMessage({ type: 'widgetRamadan', juz: juz, debut: ra.debut.getFullYear() + '-' + z(ra.debut.getMonth() + 1) + '-' + z(ra.debut.getDate()), longueur: ra.longueur, lang: lang || 'fr' });
+    if (lang) window.__alaeLangue = lang;
+    const Lc = window.alaeLecture, lu = Lc ? Lc.lire() : {};
+    /* 12/12 : juz du Ramadan = pages lues dans l'app + les + / − de la page Ramadan (ALAE) */
+    const juz = ra.etat === 'avant' ? 0 : Math.max(0, (Lc ? Lc.juzRamadan(String(ra.annee)) : 0) + (((o.annees || {})[ra.annee] || {}).juz || 0));
+    pont.postMessage({ type: 'widgetRamadan', juz: juz, khatmas: Lc ? Lc.khatmas(lu) : 0, juzCycle: Lc ? Lc.juzCycle(lu) : 0, debut: ra.debut.getFullYear() + '-' + z(ra.debut.getMonth() + 1) + '-' + z(ra.debut.getDate()), longueur: ra.longueur, lang: lang || 'fr' });
     const jour = n => new Date(now.getFullYear(), now.getMonth(), now.getDate() + n);
     const jeune = d => { const k = Math.round((d - ra.debut) / 86400000) + 1; return k >= 1 && k <= ra.longueur; };
     const a = window.alaeHeuresDuJour(jour(0)), hier = window.alaeHeuresDuJour(jour(-1)), dem = window.alaeHeuresDuJour(jour(1));
@@ -15153,7 +15221,11 @@ function RamadanScreen({ lang = 'fr' }) {
     sauver({ jours: j, juz: suivi.juz || 0 }); window.alaeRappelRattrapage(lang); vib();
   };
   const noterAuj = () => { if (!ra || ra.etat !== 'pendant' || suivi.jours[ra.jour] === 'j') return; const j = Object.assign({}, suivi.jours); j[ra.jour] = 'j'; sauver({ jours: j, juz: suivi.juz || 0 }); window.alaeRappelRattrapage(lang); vib(); };
-  const juz = n => { sauver({ jours: suivi.jours || {}, juz: Math.max(0, Math.min(30, (suivi.juz || 0) + n)) }); vib(); };
+  /* 12/12 : juz = pages lues dans l'app pendant le Ramadan + les + / − (lecture dans un vrai mushaf) (ALAE) */
+  const juzAuto = window.alaeLecture ? window.alaeLecture.juzRamadan(an) : 0;
+  const juzVu = Math.max(0, juzAuto + (suivi.juz || 0));
+  const khatmas = window.alaeLecture ? window.alaeLecture.khatmas() : 0;
+  const juz = n => { if (n < 0 && juzVu <= 0) return; sauver({ jours: suivi.jours || {}, juz: Math.max(-juzAuto, Math.min(60, (suivi.juz || 0) + n)) }); vib(); };
   const valeurs = Object.keys(suivi.jours || {}).map(k => suivi.jours[k]);
   const nbJ = valeurs.filter(v => v === 'j').length, nbR = valeurs.filter(v => v === 'r').length, nbK = valeurs.filter(v => v === 'k').length;
   const R = {
@@ -15324,11 +15396,12 @@ function RamadanScreen({ lang = 'fr' }) {
         sousTitre(L.coran),
         ouvert && h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 18, direction: 'ltr' } },
           rond('−', () => juz(-1), '-1 juz'),
-          h('div', { style: { fontFamily: num, fontSize: 40, lineHeight: 1, minWidth: 56, color: T.text, fontVariantNumeric: 'lining-nums' } }, suivi.juz || 0),
+          h('div', { style: { fontFamily: num, fontSize: 40, lineHeight: 1, minWidth: 56, color: T.text, fontVariantNumeric: 'lining-nums' } }, juzVu),
           rond('+', () => juz(1), '+1 juz')),
         ouvert && h('div', { style: { height: 4, borderRadius: 2, background: 'rgba(216,180,138,0.16)', overflow: 'hidden' } },
-          h('div', { style: { height: '100%', width: (suivi.juz || 0) / 30 * 100 + '%', background: 'linear-gradient(90deg,' + T.gold + ',' + T.goldLight + ')' } })),
+          h('div', { style: { height: '100%', width: Math.min(30, juzVu) / 30 * 100 + '%', background: 'linear-gradient(90deg,' + T.gold + ',' + T.goldLight + ')' } })),
         ouvert && petit(L.juz),
+        khatmas > 0 && petit(window.alaeTexteKhatmas(khatmas, lang)),
         h('div', { style: { display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 8 } },
           pilule(L.ouvrir, () => window.__alaeGo && window.__alaeGo('community'), false),
           /* 06/12 : fa-dhkuruni adhkurkum (Coran 2:152) -> le compteur de dhikr */
