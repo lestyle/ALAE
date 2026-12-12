@@ -800,7 +800,7 @@ private let kMielClair = Color(red: 0.969, green: 0.894, blue: 0.784)
 private let kCaramel = Color(red: 0.714, green: 0.498, blue: 0.306)
 
 /* 12/12 : carte validee par ALAE — lanterne et dattes posees sur la barre, « Iftar a 18:08 » / DANS / compte a rebours
-   a droite, logo آلاء en haut a droite ; DANS, le logo et la barre en or ; fond : mosquee Hassan II pour tous.
+   a droite, logo آلاء en haut a droite ; DANS, le logo et la barre en or ; fond : mosquee Hassan II, un angle par theme.
    Hauteur gardee sous 160 pt (limite d'Apple pour l'ecran verrouille). */
 private let kOrDegrade = LinearGradient(
     stops: [
@@ -815,6 +815,14 @@ private let kOrDegrade = LinearGradient(
         .init(color: Color(red: 0.478, green: 0.290, blue: 0.071), location: 1.00)],
     startPoint: .topLeading, endPoint: .bottomTrailing)
 private let kOrBarre = Color(red: 0.914, green: 0.706, blue: 0.361)
+
+/// 12/12 : chaque theme a sa photo de la mosquee Hassan II (angle different) ; gold et themes retires = Istabraq.
+private func alaeFondDirect(_ theme: String?) -> String {
+    switch theme ?? "" {
+    case "abqari", "mudhamma", "akmam", "nuit", "amouage": return "AlaeFond_" + (theme ?? "")
+    default: return "AlaeDirectFond"
+    }
+}
 
 /// « Iftar à 18:08 » -> (« Iftar à », « 18:08 ») : l'heure est ecrite dans la police des chiffres.
 private func alaeDecoupeHeure(_ s: String) -> (String, String) {
@@ -834,6 +842,7 @@ struct AlaeDirectView: View {
                     .frame(width: 84)
                     .shadow(color: .black.opacity(0.75), radius: 4, x: 0, y: 3)
                     .padding(.bottom, -9)   // posee sur la barre
+                    .padding(.leading, -10) // 12/12 : un peu plus a gauche, pour ne pas cacher la mosquee
                     .zIndex(1)
                 Spacer(minLength: 4)
                 VStack(alignment: .trailing, spacing: 0) {
@@ -864,8 +873,8 @@ struct AlaeDirectView: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 11)
         .background(
-            // 12/12 : fond unique pour tous — mosquee Hassan II de Casablanca la nuit (image de ALAE), deja assombrie a droite pour le texte
-            Image("AlaeDirectFond").resizable().scaledToFill()
+            // 12/12 : mosquee Hassan II la nuit, un angle par theme (images de ALAE), deja assombries a droite pour le texte
+            Image(alaeFondDirect(etat.theme)).resizable().scaledToFill()
         )
         .clipped()
     }
