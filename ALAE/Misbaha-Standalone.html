@@ -13281,10 +13281,12 @@ function QiblaScreen({
       justifyContent: 'center',
       gap: 24
     }
-  }, /*#__PURE__*/React.createElement(Compass3D, {
+  }, /*#__PURE__*/React.createElement(CompassOr, {
     qibla: qiblaBearing || 0,
-    isAligned: isAligned
-  }), /*#__PURE__*/React.createElement("div", {
+    isAligned: isAligned,
+    distance: distance,
+    lang: lang
+  }), false && /*#__PURE__*/React.createElement("div", {
     style: {
       display: 'flex',
       gap: 14,
@@ -13367,7 +13369,10 @@ function QiblaScreen({
   }, "\xB7 ", I18N.flat, " \xB7"), precision !== null && permState === 'granted' && React.createElement("div", {
     /* 12/12 : precision de la boussole ; si elle est mauvaise, on demande de la calibrer (ALAE) */
     style: { marginTop: 6, fontFamily: isAr ? 'Amiri, serif' : '-apple-system, sans-serif', fontSize: isAr ? 14 : 11.5, color: (precision < 0 || precision > 15) ? '#F0B26A' : T.textMuted, textAlign: 'center', direction: isAr ? 'rtl' : 'ltr' }
-  }, (precision < 0 || precision > 15) ? GQ.calib : GQ.prec + Math.max(1, Math.round(precision)) + '° · ' + GQ.nord)), /*#__PURE__*/React.createElement("style", null, `
+  }, (precision < 0 || precision > 15) ? React.createElement('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 } },
+    /* 12/12 : petit iPhone dore qui dessine un 8, tant que le capteur est perturbe (ALAE) */
+    React.createElement('div', { style: { width: 120, height: 54 }, dangerouslySetInnerHTML: { __html: '<svg viewBox="-60 -27 120 54" width="120" height="54"><path id="q8" d="M0,0 C18,-24 46,-24 46,0 C46,24 18,24 0,0 C-18,-24 -46,-24 -46,0 C-46,24 -18,24 0,0Z" fill="none" stroke="#F0B26A" stroke-opacity=".45" stroke-width="1.4" stroke-dasharray="3 4"/><g><rect x="-6" y="-10" width="12" height="20" rx="3" fill="#120D07" stroke="#F4CE85" stroke-width="1.6"/><circle cy="7" r="1.1" fill="#F4CE85"/><animateMotion dur="2.6s" repeatCount="indefinite" rotate="auto"><mpath href="#q8"/></animateMotion></g></svg>' } }),
+    GQ.calib) : GQ.prec + Math.max(1, Math.round(precision)) + '° · ' + GQ.nord)), /*#__PURE__*/React.createElement("style", null, `
           @keyframes qiblaPulse { 0%,100% { opacity: 1; transform: scale(1) } 50% { opacity: 0.75; transform: scale(1.04) } }
           @keyframes qiblaSpin1 { from { transform: rotate(0deg) } to { transform: rotate(360deg) } }
           @keyframes qiblaSpin2 { from { transform: rotate(360deg) } to { transform: rotate(0deg) } }
@@ -13888,6 +13893,112 @@ function PremiumCompass({
 }
 
 // ─── BOUSSOLE 3D — gyroscope doré incliné, aiguille vers la Qibla ───
+/* 12/12 : nouvelle boussole Qibla (ALAE) — cadran or vu du dessus, style HUD : graduations, rose des vents,
+   Kaaba sur le bord, aiguille lumineuse, anneaux qui tournent, points verts qui clignotent, reflets.
+   Le cap vient de la boussole native (nord geographique) si elle est la, sinon du navigateur. */
+function CompassOr({ qibla, isAligned, distance, lang }) {
+  const carteRef = React.useRef(null), kaabaRef = React.useRef(null), qRef = React.useRef(qibla);
+  qRef.current = qibla;
+  const isAr = lang === 'ar';
+  const svg = React.useMemo(() => {
+    const o = [], A = s => o.push(s), f = n => n.toFixed(2), rad = d => d * Math.PI / 180;
+    const ecartQ = d => Math.abs(((d - qibla) % 360 + 540) % 360 - 180);
+    A('<svg viewBox="-184 -184 368 368" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" style="overflow:visible">');
+    A('<defs><linearGradient id="qor" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6E4210"/><stop offset=".22" stop-color="#E9B45C"/><stop offset=".4" stop-color="#FFF0C4"/><stop offset=".55" stop-color="#B97A2C"/><stop offset=".75" stop-color="#FFE3A2"/><stop offset="1" stop-color="#6B400F"/></linearGradient>'
+      + '<radialGradient id="qface" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#2B1F0E"/><stop offset=".55" stop-color="#120D07"/><stop offset="1" stop-color="#050403"/></radialGradient>'
+      + '<radialGradient id="qhub" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#FFF6DA"/><stop offset=".45" stop-color="#E2A852"/><stop offset="1" stop-color="#6E4210"/></radialGradient>'
+      + '<filter id="qflou" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9"/></filter>'
+      + '<filter id="qglow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'
+      + '<filter id="qglow2" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'
+      + '<mask id="qbalai" maskUnits="userSpaceOnUse" x="-180" y="-180" width="360" height="360"><g filter="url(#qflou)"><circle r="147" fill="none" stroke="#fff" stroke-width="26" stroke-dasharray="80 900"/><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="5s" repeatCount="indefinite"/></g></mask></defs>');
+    /* anneaux qui tournent et points verts */
+    A('<g opacity=".8"><circle r="174" fill="none" stroke="#E8C88C" stroke-width="1" stroke-dasharray="2 7"/><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="60s" repeatCount="indefinite"/></g>');
+    A('<g opacity=".7"><circle r="178.5" fill="none" stroke="#E8C88C" stroke-width="1.2" stroke-dasharray="38 22 6 22 60 300"/><animateTransform attributeName="transform" type="rotate" from="360" to="0" dur="24s" repeatCount="indefinite"/></g>');
+    for (let k = 0; k < 8; k++) { const a = rad(k * 45 + 22.5); A('<circle cx="' + f(Math.sin(a) * 174) + '" cy="' + f(-Math.cos(a) * 174) + '" r="2.1" fill="#7CF0A8" filter="url(#qglow)"><animate attributeName="opacity" values=".15;1;.15" dur="2.4s" begin="' + (k * 0.3).toFixed(1) + 's" repeatCount="indefinite"/></circle>'); }
+    /* grand cercle en or et son reflet */
+    A('<circle r="166" fill="none" stroke="url(#qor)" stroke-width="7" filter="url(#qglow)"/>');
+    A('<g filter="url(#qglow2)"><circle r="166" fill="none" stroke="#FFFBEA" stroke-width="5" stroke-dasharray="90 953" stroke-linecap="round"/><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="3.6s" repeatCount="indefinite"/></g>');
+    A('<circle r="166" fill="none" stroke="#FFE7A8" stroke-width="10" stroke-opacity="0"><animate attributeName="stroke-opacity" values="0;.35;0" dur="2.2s" repeatCount="indefinite"/></circle>');
+    A('<circle r="158" fill="url(#qface)" stroke="#000" stroke-width="2"/><circle r="156" fill="none" stroke="#E8C88C" stroke-opacity=".55" stroke-width=".8"/>');
+    /* carte qui tourne avec le telephone */
+    A('<g data-q="carte">');
+    const traits = (couleur, epais) => { for (let d = 0; d < 360; d += 2) { const L = d % 30 === 0 ? 14 : d % 10 === 0 ? 9 : 5, a = rad(d), r1 = 154; A('<line x1="' + f(Math.sin(a) * r1) + '" y1="' + f(-Math.cos(a) * r1) + '" x2="' + f(Math.sin(a) * (r1 - L)) + '" y2="' + f(-Math.cos(a) * (r1 - L)) + '" stroke="' + couleur + '" stroke-opacity="' + (epais ? 1 : d % 10 === 0 ? 1 : .55) + '" stroke-width="' + (epais ? (d % 10 === 0 ? 1.9 : 1.1) : d % 30 === 0 ? 1.6 : d % 10 === 0 ? 1 : .6) + '"/>'); } };
+    traits('#F2CF87', false);
+    A('<g mask="url(#qbalai)" filter="url(#qglow)">'); traits('#FFFBEA', true); A('</g>');
+    for (let d = 30; d < 360; d += 30) { if (d % 90 === 0 || ecartQ(d) < 9) continue; const a = rad(d), x = Math.sin(a) * 128, y = -Math.cos(a) * 128; A('<text x="' + f(x) + '" y="' + f(y) + '" transform="rotate(' + d + ' ' + f(x) + ' ' + f(y) + ')" font-family="Cormorant Garamond, Georgia, serif" font-size="10.5" fill="#E8C88C" fill-opacity=".8" text-anchor="middle" dominant-baseline="central">' + d + '</text>'); }
+    A('<circle r="114" fill="none" stroke="#E8C88C" stroke-opacity=".35" stroke-width=".7"/><circle r="70" fill="none" stroke="#E8C88C" stroke-opacity=".22" stroke-width=".6"/>');
+    A('<g><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="80s" repeatCount="indefinite"/><animate attributeName="opacity" values=".55;1;.55" dur="3.2s" repeatCount="indefinite"/>');
+    for (let k = 0; k < 8; k++) { const a = rad(k * 45), g = k % 2 === 0, R = g ? 104 : 66, w = g ? 9 : 6, tx = Math.sin(a) * R, ty = -Math.cos(a) * R, lx = Math.sin(a - Math.PI / 2) * w, ly = -Math.cos(a - Math.PI / 2) * w;
+      A('<polygon points="0,0 ' + f(lx) + ',' + f(ly) + ' ' + f(tx) + ',' + f(ty) + '" fill="#E8C88C" fill-opacity="' + (g ? .16 : .1) + '"/><polygon points="0,0 ' + f(-lx) + ',' + f(-ly) + ' ' + f(tx) + ',' + f(ty) + '" fill="#E8C88C" fill-opacity="' + (g ? .07 : .05) + '"/><line x1="0" y1="0" x2="' + f(tx) + '" y2="' + f(ty) + '" stroke="#F2CF87" stroke-opacity=".35" stroke-width=".6"/>'); }
+    A('</g>');
+    const card = isAr ? [[0, 'ش'], [90, 'ق'], [180, 'ج'], [270, 'غ']] : lang === 'fr' ? [[0, 'N'], [90, 'E'], [180, 'S'], [270, 'O']] : lang === 'tur' ? [[0, 'K'], [90, 'D'], [180, 'G'], [270, 'B']] : lang === 'ind' ? [[0, 'U'], [90, 'T'], [180, 'S'], [270, 'B']] : [[0, 'N'], [90, 'E'], [180, 'S'], [270, 'W']];
+    card.forEach(([d, l]) => { const a = rad(d), x = Math.sin(a) * 124, y = -Math.cos(a) * 124; A('<text x="' + f(x) + '" y="' + f(y) + '" transform="rotate(' + d + ' ' + f(x) + ' ' + f(y) + ')" font-family="' + (isAr ? 'Amiri, serif' : 'Cormorant Garamond, Georgia, serif') + '" font-weight="700" font-size="' + (d === 0 ? 24 : 19) + '" fill="url(#qor)" text-anchor="middle" dominant-baseline="central">' + l + '</text>'); });
+    [45, 135, 225, 315].forEach(d => { const a = rad(d), x = Math.sin(a) * 124, y = -Math.cos(a) * 124; A('<rect x="' + f(x - 2.5) + '" y="' + f(y - 2.5) + '" width="5" height="5" transform="rotate(45 ' + f(x) + ' ' + f(y) + ')" fill="#E8C88C"/>'); });
+    /* aiguille et Kaaba */
+    const a = rad(qibla), ux = Math.sin(a), uy = -Math.cos(a), px = -uy, py = ux;
+    A('<g filter="url(#qglow2)"><polygon points="' + f(px * 3.2) + ',' + f(py * 3.2) + ' ' + f(ux * 118) + ',' + f(uy * 118) + ' ' + f(-px * 3.2) + ',' + f(-py * 3.2) + '" style="fill:var(--qaig)"/></g>');
+    A('<line x1="0" y1="0" x2="' + f(ux * 118) + '" y2="' + f(uy * 118) + '" stroke="#FFF8E2" stroke-width=".8"/>');
+    A('<g transform="translate(' + f(ux * 140) + ' ' + f(uy * 140) + ')"><g data-q="kaaba" filter="url(#qglow2)">');
+    A('<g transform="scale(.3) translate(-50 -52)"><polygon points="50,4 94,22 50,40 6,22" fill="#2A241C" stroke="#FFE3A8" stroke-width="3"/><polygon points="6,22 50,40 50,96 6,76" fill="#0B0A09" stroke="#FFE3A8" stroke-width="3"/><polygon points="94,22 50,40 50,96 94,76" fill="#17140F" stroke="#FFE3A8" stroke-width="3"/><polygon points="6,35 50,54 50,65 6,46" fill="#E9B85F"/><polygon points="50,54 94,35 94,46 50,65" fill="#FFDD97"/><polygon points="64,70 78,64 78,83 64,89" fill="#F2C873"/></g>');
+    A('<circle r="20" fill="none" stroke="#9BF0BA" stroke-width="1.4" style="opacity:var(--qok)"><animate attributeName="r" values="16;24;16" dur="1.6s" repeatCount="indefinite"/></circle>');
+    A('</g></g></g>');
+    /* moyeu et repere fixe */
+    A('<circle r="20" fill="#0A0806" stroke="url(#qor)" stroke-width="3"/><circle r="12.5" fill="url(#qhub)"/><circle r="5" fill="#2A1A08"/><circle r="2.2" fill="#FFF2CC"/>');
+    A('<polygon points="0,-158 -7,-174 7,-174" style="fill:var(--qaig)" filter="url(#qglow)"/>');
+    A('</svg>');
+    return o.join('');
+  }, [qibla, lang]);
+
+  React.useEffect(() => {
+    const qa = /[?&]qa=1/.test(window.location.search);
+    let raf = 0, brut = null, lisse = null, etaitAligne = false, dernierPouls = 0;
+    const ecart = (a, b) => (b - a + 540) % 360 - 180;
+    const natif = h => { brut = (h % 360 + 360) % 360; };
+    if (window.__alaeCapFns) window.__alaeCapFns.add(natif);
+    const lire = e => {
+      if (window.__alaeCapNatif && Date.now() - window.__alaeCapNatif.t < 1500) return;
+      let h = null;
+      if (e.webkitCompassHeading != null) h = e.webkitCompassHeading; else if (e.alpha != null && e.absolute) h = 360 - e.alpha;
+      if (h != null) brut = (h % 360 + 360) % 360;
+    };
+    window.addEventListener('deviceorientation', lire, true);
+    window.addEventListener('deviceorientationabsolute', lire, true);
+    const vib = s => { try { window.webkit.messageHandlers.alae.postMessage({ type: 'haptic', style: s }); } catch (e) {} };
+    const tick = () => {
+      const h = qa ? qRef.current : brut;
+      if (h != null) {
+        lisse = lisse == null ? h : (lisse + ecart(lisse, h) * 0.25 + 360) % 360;
+        const c = carteRef.current && carteRef.current.querySelector('[data-q="carte"]');
+        const k = carteRef.current && carteRef.current.querySelector('[data-q="kaaba"]');
+        if (c) c.setAttribute('transform', 'rotate(' + (-lisse).toFixed(2) + ')');
+        if (k) k.setAttribute('transform', 'rotate(' + lisse.toFixed(2) + ')');
+        const al = Math.abs(ecart(lisse, qRef.current)) < 3;
+        if (al && !etaitAligne) vib('heavy');
+        if (al && Date.now() - dernierPouls > 1600) { vib('light'); dernierPouls = Date.now(); }
+        etaitAligne = al;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => { cancelAnimationFrame(raf); if (window.__alaeCapFns) window.__alaeCapFns.delete(natif); window.removeEventListener('deviceorientation', lire, true); window.removeEventListener('deviceorientationabsolute', lire, true); };
+  }, []);
+
+  const vert = '#9BF0BA', or = '#FFE2A0';
+  const coin = (s) => React.createElement('div', { style: Object.assign({ position: 'absolute', width: 26, height: 26, borderColor: '#E8C88C', borderStyle: 'solid', opacity: .85 }, s) });
+  const pv = (s, d) => React.createElement('i', { style: Object.assign({ position: 'absolute', width: 6, height: 6, borderRadius: '50%', background: '#7CF0A8', boxShadow: '0 0 8px #7CF0A8', animation: 'qClign 2.4s ' + d + 's infinite' }, s) });
+  const lab = (t, v, s) => React.createElement('div', { style: Object.assign({ position: 'absolute', top: 8, fontFamily: '-apple-system, sans-serif', fontSize: 10, fontWeight: 600, letterSpacing: '.22em', color: '#E2BC7E', textShadow: '0 1px 3px rgba(0,0,0,.95), 0 0 12px rgba(0,0,0,.8)' }, s) }, t, React.createElement('div', { style: { fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: 21, letterSpacing: '.04em', color: '#FFE9BE', marginTop: 1 } }, v));
+  const T = { fr: ['QIBLA', 'DISTANCE', 'KM'], en: ['QIBLA', 'DISTANCE', 'KM'], tur: ['KIBLE', 'MESAFE', 'KM'], ind: ['KIBLAT', 'JARAK', 'KM'], ar: ['القبلة', 'المسافة', 'كم'] }[lang] || ['QIBLA', 'DISTANCE', 'KM'];
+  return React.createElement('div', { style: { position: 'relative', width: 340, height: 392, '--qaig': isAligned ? vert : or, '--qok': isAligned ? 1 : 0 } },
+    React.createElement('style', null, '@keyframes qClign{0%,100%{opacity:.15}50%{opacity:1}}'),
+    coin({ left: 0, top: 0, borderWidth: '1.5px 0 0 1.5px' }), coin({ right: 0, top: 0, borderWidth: '1.5px 1.5px 0 0' }),
+    coin({ left: 0, bottom: 0, borderWidth: '0 0 1.5px 1.5px' }), coin({ right: 0, bottom: 0, borderWidth: '0 1.5px 1.5px 0' }),
+    pv({ left: -3, top: -3 }, 0), pv({ right: -3, top: -3 }, .6), pv({ left: -3, bottom: -3 }, 1.2), pv({ right: -3, bottom: -3 }, 1.8),
+    lab(T[0], Math.round(qibla) + '°', { left: 30, textAlign: 'left' }),
+    lab(T[1], (distance != null ? distance.toLocaleString('fr-FR') : '—') + ' ' + T[2], { right: 30, textAlign: 'right' }),
+    React.createElement('div', { ref: carteRef, style: { position: 'absolute', left: 2, top: 54, width: 336, height: 336 }, dangerouslySetInnerHTML: { __html: svg } }));
+}
+window.CompassOr = CompassOr;
+
 function Compass3D({
   qibla,
   isAligned

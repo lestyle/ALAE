@@ -521,8 +521,21 @@ class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
         }
     }
 
+    // 12/12 : d'abord notre message (iPhone qui dessine un 8) ; si apres 10 s la boussole est toujours
+    // perturbee, iOS peut afficher son propre ecran de calibrage, en secours (ALAE).
+    private var capMauvaisDepuis: Date? = nil
+    func locationManagerShouldDisplayHeadingCalibration(_ manager: CLLocationManager) -> Bool {
+        guard manager === gestionnaireCap, let d = capMauvaisDepuis else { return false }
+        return Date().timeIntervalSince(d) > 10
+    }
+
     func locationManager(_ m: CLLocationManager, didUpdateHeading h: CLHeading) {
         guard m === gestionnaireCap else { return }
+        if h.headingAccuracy < 0 || h.headingAccuracy > 15 {
+            if capMauvaisDepuis == nil { capMauvaisDepuis = Date() }
+        } else {
+            capMauvaisDepuis = nil
+        }
         let vrai = h.trueHeading >= 0
         let cap = vrai ? h.trueHeading : h.magneticHeading
         let js = String(format: "if(window.__alaeCap)window.__alaeCap(%.2f,%.1f,%@);", cap, h.headingAccuracy, vrai ? "true" : "false")
