@@ -493,19 +493,57 @@ class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
         DispatchQueue.main.async { self.webView.evaluateJavaScript(js, completionHandler: nil) }
     }
 
+    // MARK: - Boussole native (12/12) : cap par rapport au NORD VRAI (geographique), avec sa precision.
+    // La boussole du navigateur (webkitCompassHeading) se base sur le nord magnetique ; ici iOS corrige
+    // la declinaison grace a la position (ex. +6 deg a Istanbul). Seulement pendant que la page Qibla est ouverte.
+    private lazy var gestionnaireCap: CLLocationManager = {
+        let m = CLLocationManager()
+        m.delegate = self
+        m.desiredAccuracy = kCLLocationAccuracyKilometer
+        m.headingFilter = 0.5
+        m.headingOrientation = .portrait
+        return m
+    }()
+
+    private func demarrerCap() {
+        guard CLLocationManager.headingAvailable() else { return }
+        DispatchQueue.main.async {
+            let st = self.gestionnaireCap.authorizationStatus
+            if st == .authorizedWhenInUse || st == .authorizedAlways { self.gestionnaireCap.startUpdatingLocation() }
+            self.gestionnaireCap.startUpdatingHeading()
+        }
+    }
+
+    private func arreterCap() {
+        DispatchQueue.main.async {
+            self.gestionnaireCap.stopUpdatingHeading()
+            self.gestionnaireCap.stopUpdatingLocation()
+        }
+    }
+
+    func locationManager(_ m: CLLocationManager, didUpdateHeading h: CLHeading) {
+        guard m === gestionnaireCap else { return }
+        let vrai = h.trueHeading >= 0
+        let cap = vrai ? h.trueHeading : h.magneticHeading
+        let js = String(format: "if(window.__alaeCap)window.__alaeCap(%.2f,%.1f,%@);", cap, h.headingAccuracy, vrai ? "true" : "false")
+        webView.evaluateJavaScript(js, completionHandler: nil)
+    }
+
     func locationManager(_ m: CLLocationManager, didUpdateLocations locs: [CLLocation]) {
+        guard m === gestionnaireLoc else { return }   // 12/12 : la boussole a son propre gestionnaire
         guard let l = locs.last else { return }
         print("[ALAE] position native obtenue")
         renvoyerPosition(l)
     }
 
     func locationManager(_ m: CLLocationManager, didFailWithError error: Error) {
+        guard m === gestionnaireLoc else { return }
         print("[ALAE] position native indisponible : \(error.localizedDescription)")
         renvoyerErreurPosition(error.localizedDescription)
     }
 
     func locationManager(_ m: CLLocationManager, didChangeAuthorization status: CLAuthorizationStatus) {
-        guard locDemandee else { return }
+        guard m === gestionnaireLoc, locDemandee else { return }
         switch status {
         case .authorizedWhenInUse, .authorizedAlways: m.requestLocation()
         case .denied, .restricted: renvoyerErreurPosition("refuse")
@@ -562,6 +600,9 @@ class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
             demanderPosition()
             return
         }
+        // 12/12 : boussole Qibla native (nord vrai) pendant que la page est ouverte.
+        if type == "capStart" { demarrerCap(); return }
+        if type == "capStop" { arreterCap(); return }
 
         // 01/11 — MODE FOCUS : l'ecran reste allume pendant le compteur seulement.
         // Le HTML envoie { type: "keepAwake", on: true } a l'ouverture du compteur

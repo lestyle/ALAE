@@ -12932,11 +12932,22 @@ function QiblaScreen({
   const T = window.THEME;
   const isAr = lang === 'ar';
   const KAABA = {
-    lat: 21.4225,
-    lon: 39.8262
+    lat: 21.422487,
+    lon: 39.826206
   };
   const [position, setPosition] = React.useState(null);
   const [heading, setHeading] = React.useState(null);
+  /* 12/12 : boussole native de l'iPhone (nord VRAI + precision en degres), prioritaire sur celle du navigateur (ALAE) */
+  const [precision, setPrecision] = React.useState(null);
+  React.useEffect(() => {
+    if (!window.__alaeCap) {
+      window.__alaeCapFns = window.__alaeCapFns || new Set();
+      window.__alaeCap = (h, acc, vrai) => { window.__alaeCapNatif = { h: h, acc: acc, vrai: vrai, t: Date.now() }; window.__alaeCapFns.forEach(f => { try { f(h, acc, vrai); } catch (e) {} }); };
+    }
+    const f = (h, acc) => { sensorSeen.current = true; setHeading(h); setPrecision(acc); };
+    window.__alaeCapFns.add(f);
+    return () => { window.__alaeCapFns.delete(f); try { window.webkit.messageHandlers.alae.postMessage({ type: 'capStop' }); } catch (e) {} };
+  }, []);
   const [permState, setPermState] = React.useState('idle');
   const [error, setError] = React.useState(null);
   const lastVibrate = React.useRef(0);
@@ -13085,7 +13096,9 @@ function QiblaScreen({
       tryRefreshGeoloc();
       setPermState('granted');
       sensorSeen.current = false;
+      try { window.webkit.messageHandlers.alae.postMessage({ type: 'capStart' }); } catch (e) {}
       const handler = e => {
+        if (window.__alaeCapNatif && Date.now() - window.__alaeCapNatif.t < 1500) return; /* 12/12 : la boussole native a la main */
         let h = null;
         if (e.webkitCompassHeading !== undefined && e.webkitCompassHeading !== null) {
           h = e.webkitCompassHeading;
@@ -13112,7 +13125,15 @@ function QiblaScreen({
   const qiblaBearing = qiblaData ? qiblaData.bearing : null;
   const distance = qiblaData ? qiblaData.distance : null;
   const arrowAngle = heading !== null && qiblaBearing !== null ? (qiblaBearing - heading + 360) % 360 : null;
-  const isAligned = arrowAngle !== null && (arrowAngle < 5 || arrowAngle > 355);
+  const GQ = {
+    fr: { droite: 'Tourne à droite ↻', gauche: '↺ Tourne à gauche', prec: 'Précision ±', nord: 'nord géographique', calib: "Calibre la boussole : fais un 8 avec l'iPhone" },
+    en: { droite: 'Turn right ↻', gauche: '↺ Turn left', prec: 'Accuracy ±', nord: 'true north', calib: 'Calibrate: move your iPhone in a figure 8' },
+    tur: { droite: 'Sağa dön ↻', gauche: '↺ Sola dön', prec: 'Hassasiyet ±', nord: 'coğrafi kuzey', calib: 'Pusulayı kalibre et: telefonla 8 çiz' },
+    ind: { droite: 'Putar ke kanan ↻', gauche: '↺ Putar ke kiri', prec: 'Akurasi ±', nord: 'utara sejati', calib: 'Kalibrasi: gerakkan iPhone membentuk angka 8' },
+    ar: { droite: 'استدر إلى اليمين ↻', gauche: '↺ استدر إلى اليسار', prec: 'الدقة ±', nord: 'الشمال الجغرافي', calib: 'عايِر البوصلة: حرّك الهاتف على شكل 8' }
+  }[lang] || { droite: 'Tourne à droite ↻', gauche: '↺ Tourne à gauche', prec: 'Précision ±', nord: 'nord géographique', calib: "Calibre la boussole : fais un 8 avec l'iPhone" };
+  const isAligned = arrowAngle !== null && (arrowAngle < 3 || arrowAngle > 357); /* 12/12 : 3 deg au lieu de 5 (ALAE) */
+  const ecart = arrowAngle !== null ? Math.round(arrowAngle > 180 ? arrowAngle - 360 : arrowAngle) : null; /* + : tourner a droite */
   React.useEffect(() => {
     if (isAligned && navigator.vibrate) {
       const now = Date.now();
@@ -13333,14 +13354,20 @@ function QiblaScreen({
       animation: 'qiblaPulse 1.4s ease-in-out infinite',
       letterSpacing: '0.04em'
     }
-  }, I18N.aligned, " \u2713") : /*#__PURE__*/React.createElement("div", {
+  }, I18N.aligned, " \u2713") : ecart !== null ? React.createElement("div", {
+    /* 12/12 : guide precis — de combien tourner et dans quel sens (ALAE) */
+    style: { fontFamily: isAr ? 'Amiri, serif' : '-apple-system, sans-serif', fontSize: isAr ? 18 : 15, fontWeight: 600, color: T.accentDoux || '#E8C88C', letterSpacing: '0.02em', direction: isAr ? 'rtl' : 'ltr' }
+  }, (ecart > 0 ? GQ.droite : GQ.gauche) + ' · ' + Math.abs(ecart) + '°') : /*#__PURE__*/React.createElement("div", {
     style: {
       fontFamily: 'Amiri, serif',
       fontSize: 13,
       color: T.textDim,
       letterSpacing: '0.06em'
     }
-  }, "\xB7 ", I18N.flat, " \xB7")), /*#__PURE__*/React.createElement("style", null, `
+  }, "\xB7 ", I18N.flat, " \xB7"), precision !== null && permState === 'granted' && React.createElement("div", {
+    /* 12/12 : precision de la boussole ; si elle est mauvaise, on demande de la calibrer (ALAE) */
+    style: { marginTop: 6, fontFamily: isAr ? 'Amiri, serif' : '-apple-system, sans-serif', fontSize: isAr ? 14 : 11.5, color: (precision < 0 || precision > 15) ? '#F0B26A' : T.textMuted, textAlign: 'center', direction: isAr ? 'rtl' : 'ltr' }
+  }, (precision < 0 || precision > 15) ? GQ.calib : GQ.prec + Math.max(1, Math.round(precision)) + '° · ' + GQ.nord)), /*#__PURE__*/React.createElement("style", null, `
           @keyframes qiblaPulse { 0%,100% { opacity: 1; transform: scale(1) } 50% { opacity: 0.75; transform: scale(1.04) } }
           @keyframes qiblaSpin1 { from { transform: rotate(0deg) } to { transform: rotate(360deg) } }
           @keyframes qiblaSpin2 { from { transform: rotate(360deg) } to { transform: rotate(0deg) } }
@@ -13901,7 +13928,11 @@ function Compass3D({
         if (typeof navigator.vibrate === 'function') navigator.vibrate(style === 'heavy' ? [28, 36, 28] : 40);
       } catch (e) {}
     };
+    /* 12/12 : cap natif (nord vrai) prioritaire ; le navigateur ne sert plus qu'a l'inclinaison */
+    const natifTick = h => { rawHeading = (h % 360 + 360) % 360; };
+    if (window.__alaeCapFns) window.__alaeCapFns.add(natifTick);
     const readHeading = (e, absolute) => {
+      if (window.__alaeCapNatif && Date.now() - window.__alaeCapNatif.t < 1500) { targetBeta = e.beta || 0; targetGamma = e.gamma || 0; return; }
       let h = null;
       if (e.webkitCompassHeading != null) h = e.webkitCompassHeading; // iOS : cap vrai-nord
       else if (e.alpha != null) h = 360 - e.alpha; // Android
@@ -13956,7 +13987,7 @@ function Compass3D({
         if (gy2) {
           gy2.style.transition = 'none';
           gy2.style.animation = 'none';
-          gy2.style.transform = 'rotateX(' + (48 + bx) + 'deg) rotateY(' + gy + 'deg) rotateZ(' + gy * 0.3 + 'deg)';
+          gy2.style.transform = 'rotateX(' + (48 + bx) + 'deg) rotateY(' + gy + 'deg)'; /* 12/12 : sans rotateZ — l'aiguille ne penche plus quand l'iPhone penche (ALAE) */
         }
         const ob = orbitsRef.current;
         if (ob && gy2) {
@@ -13970,7 +14001,7 @@ function Compass3D({
           sh.style.opacity = (0.9 - Math.abs(bx) * 0.004).toFixed(3);
         }
         const off = Math.abs(shortestDelta(smHeading, qRef.current));
-        const aligned = off < 5;
+        const aligned = off < 3;
         if (nd) nd.classList.toggle('aligned', aligned);
         if (qm) qm.classList.toggle('aligned', aligned);
         if (tm) tm.classList.toggle('aligned', aligned);
@@ -13989,6 +14020,7 @@ function Compass3D({
     raf = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(raf);
+      if (window.__alaeCapFns) window.__alaeCapFns.delete(natifTick);
       window.removeEventListener('deviceorientationabsolute', onAbs, true);
       window.removeEventListener('deviceorientation', onRel, true);
     };
