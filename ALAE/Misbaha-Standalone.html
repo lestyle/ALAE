@@ -8330,9 +8330,10 @@ function SettingsScreen({
   }, {
     /* 28/10 : icone de l'app au choix (ALAE). */
     label: isAr ? 'أيقونة التطبيق' : lang === 'fr' ? "Icône de l'app" : lang === 'tur' ? "Uygulama simgesi" : lang === 'ind' ? "Ikon aplikasi" : 'App icon',
-    value: settings.appIcon === 'AppIcon-Onyx' ? (isAr ? 'أسود' : 'Onyx') : (isAr ? 'لازوردي' : 'Lapis'),
+    /* 12/12 : 3e couleur, Emeraude (meme icone, vert) — un toucher passe a la suivante (ALAE). */
+    value: settings.appIcon === 'AppIcon-Onyx' ? (isAr ? 'أسود' : 'Onyx') : settings.appIcon === 'AppIcon-Emeraude' ? (isAr ? 'زُمُرُّدي' : ({ fr: 'Émeraude', tur: 'Zümrüt', ind: 'Zamrud' }[lang] || 'Emerald')) : (isAr ? 'لازوردي' : 'Lapis'),
     onClick: () => {
-      const v = settings.appIcon === 'AppIcon-Onyx' ? 'AppIcon' : 'AppIcon-Onyx';
+      const v = settings.appIcon === 'AppIcon-Onyx' ? 'AppIcon-Emeraude' : settings.appIcon === 'AppIcon-Emeraude' ? 'AppIcon' : 'AppIcon-Onyx';
       saveSetting('appIcon', v);
       if (navigator.vibrate) try { navigator.vibrate(8); } catch (_) {}
       try { window.webkit.messageHandlers.alae.postMessage({ type: 'setIcon', name: v }); } catch (_) {}
