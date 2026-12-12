@@ -68,6 +68,9 @@ final class AlaeNotifDelegate: NSObject, UNUserNotificationCenterDelegate {
     static let actionSalawat = "alae-action-salawat"
     static let ouvrirSalawat = Notification.Name("alaeOuvrirSalawat")
     static var salawatEnAttente = false
+    // 12/12 : lien alae://ramadan (evenement App Store) -> ouvre la page voulue (ALAE).
+    static let ouvrirRoute = Notification.Name("alaeOuvrirRoute")
+    static var routeEnAttente: String? = nil
 
     static func enregistrerCategories() {
         let titre = "اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ ﷺ"
@@ -290,6 +293,9 @@ class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
         NotificationCenter.default.addObserver(forName: AlaeNotifDelegate.ouvrirSalawat, object: nil, queue: .main) { [weak self] _ in
             self?.ouvrirSalawatSiBesoin(essai: 0)
         }
+        NotificationCenter.default.addObserver(forName: AlaeNotifDelegate.ouvrirRoute, object: nil, queue: .main) { [weak self] _ in
+            self?.ouvrirRouteSiBesoin(essai: 0)
+        }
 
         // Adhan : demander un reveil en arriere-plan, et reposer les notifications
         // a chaque retour au premier plan (filet si iOS n'a jamais accorde le reveil).
@@ -313,8 +319,18 @@ class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
         }
     }
 
+    /// 12/12 : ouvre la page demandee par un lien alae:// quand la page est prete (intro comprise).
+    func ouvrirRouteSiBesoin(essai: Int) {
+        guard let r = AlaeNotifDelegate.routeEnAttente, essai < 20 else { return }
+        webView.evaluateJavaScript("window.__alaeOuvrirRoute ? (window.__alaeOuvrirRoute('\(r)'), 'ok') : 'attente'") { [weak self] res, _ in
+            if (res as? String) == "ok" { AlaeNotifDelegate.routeEnAttente = nil; return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self?.ouvrirRouteSiBesoin(essai: essai + 1) }
+        }
+    }
+
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { [weak self] in self?.ouvrirSalawatSiBesoin(essai: 0) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { [weak self] in self?.ouvrirRouteSiBesoin(essai: 0) }
         print("[ALAE] chargement terminé : \(webView.url?.lastPathComponent ?? "?")")
         webView.evaluateJavaScript("[document.title, document.body ? document.body.children.length : -1, !!window.React, !!window.Babel].join(' | ')") { r, e in
             print("[ALAE] état page : \(r ?? "nil") \(e.map { " erreur: \($0)" } ?? "")")

@@ -20627,6 +20627,8 @@ window.AsmaScreen = AsmaScreen;
       setDrawerOpen(false);
     };
     window.__alaeGo = go; /* 19/10 : utilise par la carte du vendredi (ALAE) */
+    /* 12/12 : lien alae://ramadan de l'evenement App Store (appele par l'iPhone) (ALAE). */
+    window.__alaeOuvrirRoute = r => { const m = { ramadan: 'ramadan', compteur: 'compteur', horaires: 'prayer' }; if (!m[r]) return; try { setShowSplash(false); setShowDuaa(false); setShowNiyya(false); setBootDone(true); window.alaeFonduPage && window.alaeFonduPage(); } catch (e) {} go(m[r]); };
     /* 19/10 : bouton de la notification du vendredi -> compteur sur la salat sur le Prophete ﷺ (appele par l'iPhone). */
     window.__alaeOuvrirSalawat = () => {
       try { const s = loadState(), i = (window.DHIKRS || []).findIndex(d => d.id === 'salat'); if (i >= 0) { s.dhikrIdx = i; saveState(s); } } catch (e) {}

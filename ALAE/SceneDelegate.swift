@@ -17,6 +17,22 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // If using a storyboard, the `window` property will automatically be initialized and attached to the scene.
         // This delegate does not imply the connecting scene or session are new (see `application:configurationForConnectingSceneSession` instead).
         guard let _ = (scene as? UIWindowScene) else { return }
+        if let url = connectionOptions.urlContexts.first?.url { alaeGererLien(url) }
+    }
+
+    // 12/12 : lien alae://ramadan (evenement App Store) quand l'app est deja ouverte (ALAE).
+    func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+        if let url = URLContexts.first?.url { alaeGererLien(url) }
+    }
+
+    /// Seules quelques pages connues sont acceptees.
+    private func alaeGererLien(_ url: URL) {
+        guard url.scheme?.lowercased() == "alae" else { return }
+        let page = (url.host ?? "").lowercased()
+        let pages = ["ramadan", "compteur", "horaires"]
+        guard pages.contains(page) else { return }
+        AlaeNotifDelegate.routeEnAttente = page
+        NotificationCenter.default.post(name: AlaeNotifDelegate.ouvrirRoute, object: nil)
     }
 
     func sceneDidDisconnect(_ scene: UIScene) {
