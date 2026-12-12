@@ -6279,8 +6279,9 @@ function Chapelet({
       r: r + 2.5,
       /* 17/10 : halo cuivre brillant au lieu du jaune */
       fill: active ? "#D9803A" : "#A95E26",
-      opacity: active ? 0.7 : 0.38,
-      style: Object.assign({ transition: 'opacity 0.2s' }, active ? { filter: 'drop-shadow(0 0 4px rgba(230,140,70,0.85))' } : {}),
+      /* 12/12 : Subhan Allah — perle comptee moins brillante, ce sont les cercles qui pulsent (ALAE) */
+      opacity: active ? (dhikrId === 'subhan' && style === 'fullRing' ? 0.4 : 0.7) : 0.38,
+      style: Object.assign({ transition: 'opacity 0.2s' }, active && !(dhikrId === 'subhan' && style === 'fullRing') ? { filter: 'drop-shadow(0 0 4px rgba(230,140,70,0.85))' } : {}),
 
     }), (() => {
       /* la texture avance d'une perle par tap : on dirait que le chapelet glisse entre les doigts */
@@ -6325,7 +6326,7 @@ function Chapelet({
       rx: r * 0.32,
       ry: r * 0.2,
       fill: "#FFD2A2",
-      opacity: active ? 0.45 : 0
+      opacity: active ? (dhikrId === 'subhan' && style === 'fullRing' ? 0.18 : 0.45) : 0
     }), /* ═══ VERROUILLE — 23/10/2026. Valide par ALAE. NE PLUS MODIFIER sans demande explicite. ═══ */ style === 'fullRing' && /*#__PURE__*/React.createElement("circle", { key: 'pqc', cx: b.x, cy: b.y, r: r, fill: `url(#pqBandA${i % 6})`, style: { pointerEvents: 'none' } }) /* 23/10 : bande dessinee DANS le cercle de la perle (degrade anime), plus de clip ni de fusion : elle ne peut plus se decaler (ALAE). */, false && /*#__PURE__*/React.createElement("circle", { cx: b.x, cy: b.y, r: r, fill: 'url(#pqVol)', style: { pointerEvents: 'none' } }), false && /*#__PURE__*/React.createElement("ellipse", { cx: b.x - r * 0.34, cy: b.y - r * 0.44, rx: r * 0.26, ry: r * 0.16, fill: 'url(#pqSpec)', transform: `rotate(-28 ${b.x - r * 0.34} ${b.y - r * 0.44})`, style: { pointerEvents: 'none' } }));
   }), style === 'fullRing' && dhikrId === 'akbar' && count > 0 && (() => {
     /* 17/10 : Allahu akbar — un rayon dore descend d'en haut sur la perle comptee */
