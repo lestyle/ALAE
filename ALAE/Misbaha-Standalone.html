@@ -19246,6 +19246,11 @@ window.AsmaScreen = AsmaScreen;
       label: isAr ? 'مَوَاقِيت الصَّلَاة' : lang === 'fr' ? 'Prières' : lang === 'tur' ? "Namazlar" : lang === 'ind' ? "Waktu salat" : 'Prayers',
       icon: 'mosque'
     }, {
+      /* 12/12 : أقرب مسجد a part, sous les horaires (ALAE) */
+      id: 'mosquees',
+      label: isAr ? 'أَقْرَبُ مَسْجِد' : lang === 'fr' ? 'Mosquée proche' : lang === 'tur' ? 'En yakın cami' : lang === 'ind' ? 'Masjid terdekat' : 'Nearest mosque',
+      icon: 'pin'
+    }, {
       /* 30/11 : espace Ramadan (ALAE) */
       id: 'ramadan',
       label: isAr ? 'رَمَضَان' : lang === 'tur' ? 'Ramazan' : 'Ramadan',
@@ -19761,6 +19766,8 @@ window.AsmaScreen = AsmaScreen;
     if (name === 'star') return /*#__PURE__*/React.createElement("svg", p, /*#__PURE__*/React.createElement("path", {
       d: "M7 1.5l1.8 3.7 4.1.6-3 2.9.7 4.1L7 10.9 3.4 12.8l.7-4.1-3-2.9 4.1-.6L7 1.5z"
     }));
+    /* 12/12 : epingle de lieu pour أقرب مسجد (ALAE) */
+    if (name === 'pin') return React.createElement("svg", p, React.createElement("path", { d: "M7 12.6S2.9 8.6 2.9 5.6a4.1 4.1 0 0 1 8.2 0c0 3-4.1 7-4.1 7Z" }), React.createElement("circle", { cx: "7", cy: "5.6", r: "1.5" }));
     if (name === 'mosque') return /*#__PURE__*/React.createElement("svg", p, /*#__PURE__*/React.createElement("path", {
       d: "M2 12V7M12 12V7M5 12V8.5M9 12V8.5M7 6V3M7 3a1.5 1.5 0 003 0M7 3a1.5 1.5 0 01-3 0M2 12h10M3 7c0-2 1.8-3 4-3s4 1 4 3"
     }));
