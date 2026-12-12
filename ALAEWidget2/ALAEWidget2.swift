@@ -800,7 +800,7 @@ private let kMielClair = Color(red: 0.969, green: 0.894, blue: 0.784)
 private let kCaramel = Color(red: 0.714, green: 0.498, blue: 0.306)
 
 /* 12/12 : carte validee par ALAE — lanterne et dattes posees sur la barre, « Iftar a 18:08 » / DANS / compte a rebours
-   a droite, logo en bas a droite ; DANS, le logo et la barre en or ; le fond suit le theme de l'app (Istabraq par defaut).
+   a droite, logo آلاء en haut a droite ; DANS, le logo et la barre en or ; fond : mosquee Hassan II pour tous.
    Hauteur gardee sous 160 pt (limite d'Apple pour l'ecran verrouille). */
 private let kOrDegrade = LinearGradient(
     stops: [
@@ -815,13 +815,6 @@ private let kOrDegrade = LinearGradient(
         .init(color: Color(red: 0.478, green: 0.290, blue: 0.071), location: 1.00)],
     startPoint: .topLeading, endPoint: .bottomTrailing)
 private let kOrBarre = Color(red: 0.914, green: 0.706, blue: 0.361)
-
-private func alaeFondDirect(_ theme: String?) -> String {
-    switch theme ?? "" {
-    case "abqari", "mudhamma", "akmam", "nuit", "amouage": return "AlaeFond_" + theme!
-    default: return "AlaeDirectFond"   // gold = Istabraq, et themes retires
-    }
-}
 
 /// « Iftar à 18:08 » -> (« Iftar à », « 18:08 ») : l'heure est ecrite dans la police des chiffres.
 private func alaeDecoupeHeure(_ s: String) -> (String, String) {
@@ -844,22 +837,23 @@ struct AlaeDirectView: View {
                     .zIndex(1)
                 Spacer(minLength: 4)
                 VStack(alignment: .trailing, spacing: 0) {
+                    Text("آلَاءِ").font(amiriRegularFont(30))
+                        .foregroundStyle(kOrDegrade)
+                        .shadow(color: Color(red: 0.91, green: 0.65, blue: 0.29).opacity(0.35), radius: 4)
+                        .padding(.bottom, -4)
                     (Text(morceaux.0).font(.system(size: 18)).foregroundColor(kMielClair.opacity(0.85))
                      + Text(morceaux.1).font(serifFont(23)).foregroundColor(kMielClair))
                         .lineLimit(1).minimumScaleFactor(0.7)
                     Text(etat.titre.uppercased())
                         .font(.system(size: 11.5, weight: .semibold))
                         .foregroundStyle(kOrDegrade)
-                        .padding(.top, 3)
+                        .padding(.top, 2)
+                        .padding(.bottom, -6)
                     Text(timerInterval: etat.debut...etat.fin, countsDown: true)
                         .font(serifFont(44)).monospacedDigit()
                         .multilineTextAlignment(.trailing)
                         .frame(maxWidth: 200, alignment: .trailing)
                         .foregroundColor(kMielClair)
-                    Text("آلَاءِ").font(amiriRegularFont(32))
-                        .foregroundStyle(kOrDegrade)
-                        .shadow(color: Color(red: 0.91, green: 0.65, blue: 0.29).opacity(0.35), radius: 4)
-                        .padding(.bottom, -10)
                 }
             }
             ProgressView(timerInterval: etat.debut...etat.fin, countsDown: false,
@@ -870,8 +864,8 @@ struct AlaeDirectView: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 11)
         .background(
-            Image(alaeFondDirect(etat.theme)).resizable().scaledToFill()
-                .overlay(Color.black.opacity(0.55))
+            // 12/12 : fond unique pour tous — mosquee Hassan II de Casablanca la nuit (image de ALAE), deja assombrie a droite pour le texte
+            Image("AlaeDirectFond").resizable().scaledToFill()
         )
         .clipped()
     }
