@@ -364,7 +364,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
    Les donnees de la section protegee ne sont JAMAIS mises dans la copie.
    Tant que cette installation n'est pas « liee », elle n'ecrit rien : une app vide ne remplace pas une bonne copie. */
 (function(){
-  var CLES=['misbaha.v1','misbaha.quran.v3','misbaha.quran.v4','alae.ramadan','alae.series','alae.series.etat','alae.defis','alae.qa.favs','alae.rappels','alae.a11y'];
+  var CLES=['misbaha.v1','misbaha.quran.v3','misbaha.quran.v4','alae.ramadan','alae.series','alae.series.etat','alae.defis','alae.qa.favs','alae.rappels','alae.a11y','alae.lecture'];
   var MAX=900000; /* limite Apple : 1 Mo */
   function lire(t,d){ try{ var v=JSON.parse(t); return (v&&typeof v==='object')?v:d; }catch(e){ return d; } }
   function octets(t){ return new TextEncoder().encode(t).length; }
@@ -419,6 +419,13 @@ input,textarea{-webkit-user-select:text;user-select:text}
       }
       if(L.nisa||L.prive){ o.nisa=L.nisa; o.prive=L.prive; o.rappel=L.rappel; o.faits=L.faits; o.annees=Object.assign({},o.annees); for(q in o.annees) o.annees[q].jours=((L.annees||{})[q]||{}).jours||{}; }
       r['alae.ramadan']=JSON.stringify(o);
+    }
+    /* 12/12 : lecture — le nombre de khatmas ne recule jamais (ALAE) */
+    if(local['alae.lecture'] && copie['alae.lecture']){
+      var La=lire(local['alae.lecture'],{}), Lb=lire(copie['alae.lecture'],{});
+      var Lg=(La.khatmas||0)>(Lb.khatmas||0)?La:((Lb.khatmas||0)>(La.khatmas||0)?Lb:null);
+      if(!Lg){ Lg=Lb; Lg.lues=Object.assign({},Lb.lues||{},La.lues||{}); var rr={},y; for(y in (Lb.ramadan||{})) rr[y]=Lb.ramadan[y]; for(y in (La.ramadan||{})) rr[y]=Math.max(rr[y]||0,La.ramadan[y]); Lg.ramadan=rr; }
+      r['alae.lecture']=JSON.stringify(Lg);
     }
     return r;
   }
@@ -5482,7 +5489,7 @@ window.ALAE_DOVES = ["data:image/webp;base64,UklGRqIRAABXRUJQVlA4WAoAAAAQAAAAhQA
 /* 17/10 : glissement des perles sur le fil a chaque tap */
 /* 12/12 : onde de lumiere de Subhan Allah (ALAE). */
 (function(){ if (document.getElementById('alae-bead-onde')) return; const s = document.createElement('style'); s.id = 'alae-bead-onde'; s.textContent = '@keyframes beadOnde { 0% { transform: scale(var(--s0)); opacity: 1; } 100% { transform: scale(1); opacity: 0; } } @keyframes beadEclat { 0% { transform: scale(var(--s0)); opacity: 0; } 25% { opacity: 1; } 100% { transform: scale(1); opacity: 0; } }'; document.head.appendChild(s); })();
-(function(){ if (document.getElementById('alae-bead-slide')) return; const s = document.createElement('style'); s.id = 'alae-bead-slide'; s.textContent = '@keyframes pqShine { 0% { transform: translateX(0px); } 55%, 100% { transform: translateX(var(--dx)); } } @keyframes pSpin { 0% { rotate: 0deg; } 70% { rotate: var(--sp); } 100% { rotate: calc(var(--sp) + 20deg); } } @keyframes pGlow { 0%,100% { opacity: 0.6; } 50% { opacity: 1; } } @keyframes pFall { 0% { transform: translateY(0px); opacity: 0; } 8% { opacity: 1; } 70% { transform: translateY(var(--fy)); } 80% { transform: translateY(calc(var(--fy) - 10px)); } 90% { transform: translateY(var(--fy)); } 94% { transform: translateY(calc(var(--fy) - 3px)); } 97% { opacity: 1; } 100% { transform: translateY(var(--fy)); opacity: 0; } } @keyframes pSpark { 0% { transform: scale(0.4); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(1.6); opacity: 0; } } @keyframes gTwinkle { 0%,100% { transform: scale(0.35) rotate(0deg); opacity: 0.25; } 50% { transform: scale(1) rotate(45deg); opacity: 1; } } @keyframes gFadeOut { from { opacity: 1; } to { opacity: 0; } } @keyframes gGrow { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } } @keyframes tAppear { to { opacity: 1; } } @keyframes gDust { 0% { transform: translate(0px,0px); opacity: 0; } 20% { opacity: 0.9; } 100% { transform: translate(var(--dx),-70px); opacity: 0; } } @keyframes gSway { 0%,100% { transform: rotate(-1.4deg); } 50% { transform: rotate(1.4deg); } } @keyframes gBloom { 0% { transform: scale(0) rotate(-25deg); opacity: 0; } 60% { transform: scale(1.18) rotate(4deg); opacity: 1; } 100% { transform: scale(1) rotate(0deg); opacity: 1; } } @keyframes gPetal { 0% { transform: translate(0px,0px) rotate(0deg); opacity: 0; } 4% { opacity: 1; } 100% { transform: translate(var(--tx),var(--ty)) rotate(var(--pr)); opacity: 0.2; } } @keyframes sunRay { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } } @keyframes sunPulse { 0% { transform: scale(1); } 35% { transform: scale(1.12); } 100% { transform: scale(1); } } @keyframes tShard { 0% { transform: translate(0px,0px) rotate(0deg); opacity: 0.8; } 100% { transform: translate(var(--sx),var(--sy)) rotate(var(--sr)); opacity: 0; } } @keyframes tFlash { 0% { opacity: 0; } 30% { opacity: 0.8; } 100% { opacity: 0; } } @keyframes tBeat { 0% { transform: scale(0.85); opacity: 0; } 30% { transform: scale(1.06); opacity: 0.9; } 100% { transform: scale(1); opacity: 0; } } @keyframes tRise { 0% { transform: scaleY(0); opacity: 0; } 15% { opacity: 1; } 55% { transform: scaleY(1); opacity: 0.95; } 100% { transform: scaleY(1) translateY(-6px); opacity: 0; } } @keyframes tCol { 0% { transform: scaleY(0); opacity: 0; } 25% { opacity: 0.9; } 50% { transform: scaleY(1); opacity: 0.9; } 100% { transform: scaleY(1); opacity: 0; } } @keyframes tGo { 0% { transform: translate(0px,0px) scale(1); opacity: 0; } 12% { opacity: 1; } 85% { transform: translate(var(--tx),var(--ty)) scale(0.6); opacity: 1; } 100% { transform: translate(var(--tx),var(--ty)) scale(0.2); opacity: 0; } } @keyframes tOne { 0% { transform: scale(0); opacity: 0; } 60% { transform: scale(0.3); opacity: 0; } 78% { transform: scale(1.25); opacity: 1; } 100% { transform: scale(1); opacity: 0; } } @keyframes tDim { 0% { opacity: 0; } 30% { opacity: 0.62; } 55% { opacity: 0.62; } 100% { opacity: 0; } } @keyframes tHole { 0% { transform: scale(0); } 40% { transform: scale(0); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } } @keyframes wDrop { 0% { transform: translateY(0px) scale(0.55,0.55); opacity: 0; } 10% { transform: translateY(1px) scale(1.05,0.95); opacity: 1; } 18% { transform: translateY(3px) scale(0.95,1.05); } 92% { transform: translateY(var(--fy)) scale(0.86,1.22); opacity: 1; } 100% { transform: translateY(var(--fy)) scale(1.4,0.3); opacity: 0; } } @keyframes wRipple { 0% { transform: scale(0.1); opacity: 0; } 10% { opacity: 1; } 55% { opacity: 0.75; } 100% { transform: scale(1); opacity: 0; } } @keyframes wCrown { 0% { transform: scaleY(0); opacity: 0; } 25% { transform: scaleY(1); opacity: 0.9; } 100% { transform: scaleY(0.1); opacity: 0; } } @keyframes wSpark { 0% { transform: translate(0px,0px); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(var(--sx), var(--sy)); opacity: 0; } } @keyframes beadBow { 0% { transform: translateY(0px); } 40% { transform: translateY(6px) scale(0.94); } 100% { transform: translateY(0px) scale(1); } } @keyframes dropFall { 0% { transform: translateY(-46px) scale(0.7,1.15); opacity: 0; } 15% { opacity: 0.95; } 62% { transform: translateY(0px) scale(0.85,1.1); opacity: 0.95; } 72% { transform: translateY(2px) scale(1.5,0.4); opacity: 0.6; } 100% { transform: translateY(2px) scale(1.8,0.2); opacity: 0; } } @keyframes dropRipple { 0% { transform: scale(0.6); opacity: 0; } 10% { opacity: 0.85; } 100% { transform: scale(2.8); opacity: 0; } } @keyframes beadPuff { 0% { transform: scale(1); } 38% { transform: scale(var(--ps)); } 100% { transform: scale(1); } } @keyframes beadSlide { from { transform: translate(var(--sx), var(--sy)); } to { transform: translate(0px, 0px); } } @keyframes tasselSwing { 0% { transform: rotate(0deg); } 18% { transform: rotate(calc(var(--amp) * 1deg)); } 40% { transform: rotate(calc(var(--amp) * -0.6deg)); } 60% { transform: rotate(calc(var(--amp) * 0.35deg)); } 80% { transform: rotate(calc(var(--amp) * -0.15deg)); } 100% { transform: rotate(0deg); } } @keyframes beadFlash { 0% { opacity: 0; transform: scale(0.6); } 35% { opacity: 1; transform: scale(1.35); } 100% { opacity: 0; transform: scale(1); } } @keyframes chapBreath { 0% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(255,210,140,0)); } 40% { transform: scale(1.06); filter: drop-shadow(0 0 12px rgba(255,210,140,0.75)); } 100% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(255,210,140,0)); } } @keyframes beadRise { 0% { transform: translate(var(--px), var(--py)); animation-timing-function: cubic-bezier(.3,.6,.4,1); } 32% { transform: translate(calc(var(--px) * 0.4), calc(var(--py) * 0.4 - 26px)); animation-timing-function: cubic-bezier(.45,0,.3,1); } 100% { transform: translate(0px, 0px); } } @keyframes beadLayToward { 0% { transform: translate(0px, 0px) rotate(0deg) scale(1); animation-timing-function: cubic-bezier(.4,0,.25,1); } 100% { transform: translate(calc(var(--px) + var(--qx)), calc(var(--py) + var(--qy))) rotate(var(--rr)) scale(var(--zs)); } } /* 22/10 : un seul mouvement, tombe puis roule sans arret (ALAE). */ @keyframes filFall { 0% { opacity: 0; transform: translateY(-110px); animation-timing-function: cubic-bezier(.4,0,.25,1); } 12% { opacity: 1; } 100% { opacity: 1; transform: translateY(0px); } } @keyframes beadRiseSol { 0% { transform: translate(var(--px), var(--py)) scale(var(--zs)); animation-timing-function: cubic-bezier(.3,.6,.4,1); } 32% { transform: translate(calc(var(--px) * 0.4), calc(var(--py) * 0.4 - 26px)) scale(1.05); animation-timing-function: cubic-bezier(.45,0,.3,1); } 100% { transform: translate(0px, 0px) scale(1); } } @keyframes beadLaySol { 0% { transform: translate(0px, 0px) scale(1); animation-timing-function: cubic-bezier(.4,0,.25,1); } 100% { transform: translate(var(--px), var(--py)) scale(var(--zs)); } } @keyframes beadLay { 0% { transform: translate(0px, 0px); animation-timing-function: cubic-bezier(.4,0,.25,1); } 100% { transform: translate(var(--px), var(--py)); } } /* 22/10 : chute en un seul mouvement, sans rebond ni arret (ALAE). */ @keyframes tasselRise { 0% { transform: var(--tr); } 100% { transform: none; } } @keyframes tasselLay { 0% { transform: none; } 100% { transform: var(--tr); } } @keyframes fadeLate { 0%, 70% { opacity: 0; } 100% { opacity: 1; } } @keyframes rayDown { 0% { transform: scaleY(0); opacity: 0; } 30% { transform: scaleY(1); opacity: 0.45; } 100% { transform: scaleY(1); opacity: 0; } } @keyframes rayHit { 0%, 25% { opacity: 0; transform: scale(0.4); } 45% { opacity: 0.35; transform: scale(1.3); } 100% { opacity: 0; transform: scale(1); } } @keyframes chapBow { 0% { transform: translateY(0) scale(1); } 40% { transform: translateY(34px) scale(0.95); } 60% { transform: translateY(34px) scale(0.95); } 100% { transform: translateY(0) scale(1); } } @keyframes beadPuff { 0% { transform: scale(1); } 40% { transform: scale(var(--ps, 3.5)); } 100% { transform: scale(1); } } @keyframes beadIn { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }'; document.head.appendChild(s); })();
+(function(){ if (document.getElementById('alae-bead-slide')) return; const s = document.createElement('style'); s.id = 'alae-bead-slide'; s.textContent = '@keyframes pqShine { 0% { transform: translateX(0px); } 55%, 100% { transform: translateX(var(--dx)); } } @keyframes pSpin { 0% { rotate: 0deg; } 70% { rotate: var(--sp); } 100% { rotate: calc(var(--sp) + 20deg); } } @keyframes pGlow { 0%,100% { opacity: 0.6; } 50% { opacity: 1; } } @keyframes pFall { 0% { transform: translateY(0px); opacity: 0; } 8% { opacity: 1; } 70% { transform: translateY(var(--fy)); } 80% { transform: translateY(calc(var(--fy) - 10px)); } 90% { transform: translateY(var(--fy)); } 94% { transform: translateY(calc(var(--fy) - 3px)); } 97% { opacity: 1; } 100% { transform: translateY(var(--fy)); opacity: 0; } } @keyframes pSpark { 0% { transform: scale(0.4); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(1.6); opacity: 0; } } @keyframes gTwinkle { 0%,100% { transform: scale(0.35) rotate(0deg); opacity: 0.25; } 50% { transform: scale(1) rotate(45deg); opacity: 1; } } @keyframes gFadeOut { from { opacity: 1; } to { opacity: 0; } } @keyframes gGrow { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } } @keyframes tAppear { to { opacity: 1; } } @keyframes gDust { 0% { transform: translate(0px,0px); opacity: 0; } 20% { opacity: 0.9; } 100% { transform: translate(var(--dx),-70px); opacity: 0; } } @keyframes gSway { 0%,100% { transform: rotate(-1.4deg); } 50% { transform: rotate(1.4deg); } } @keyframes gBloom { 0% { transform: scale(0) rotate(-25deg); opacity: 0; } 60% { transform: scale(1.18) rotate(4deg); opacity: 1; } 100% { transform: scale(1) rotate(0deg); opacity: 1; } } @keyframes gPetal { 0% { transform: translate(0px,0px) rotate(0deg); opacity: 0; } 4% { opacity: 1; } 100% { transform: translate(var(--tx),var(--ty)) rotate(var(--pr)); opacity: 0.2; } } @keyframes sunRay { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } } @keyframes sunPulse { 0% { transform: scale(1); } 35% { transform: scale(1.12); } 100% { transform: scale(1); } } @keyframes tShard { 0% { transform: translate(0px,0px) rotate(0deg); opacity: 0.8; } 100% { transform: translate(var(--sx),var(--sy)) rotate(var(--sr)); opacity: 0; } } @keyframes tFlash { 0% { opacity: 0; } 30% { opacity: 0.8; } 100% { opacity: 0; } } @keyframes tBeat { 0% { transform: scale(0.85); opacity: 0; } 30% { transform: scale(1.06); opacity: 0.9; } 100% { transform: scale(1); opacity: 0; } } @keyframes tRise { 0% { transform: scaleY(0); opacity: 0; } 15% { opacity: 1; } 55% { transform: scaleY(1); opacity: 0.95; } 100% { transform: scaleY(1) translateY(-6px); opacity: 0; } } @keyframes tCol { 0% { transform: scaleY(0); opacity: 0; } 25% { opacity: 0.9; } 50% { transform: scaleY(1); opacity: 0.9; } 100% { transform: scaleY(1); opacity: 0; } } @keyframes tGo { 0% { transform: translate(0px,0px) scale(1); opacity: 0; } 12% { opacity: 1; } 85% { transform: translate(var(--tx),var(--ty)) scale(0.6); opacity: 1; } 100% { transform: translate(var(--tx),var(--ty)) scale(0.2); opacity: 0; } } @keyframes tOne { 0% { transform: scale(0); opacity: 0; } 60% { transform: scale(0.3); opacity: 0; } 78% { transform: scale(1.25); opacity: 1; } 100% { transform: scale(1); opacity: 0; } } @keyframes tDim { 0% { opacity: 0; } 30% { opacity: 0.62; } 55% { opacity: 0.62; } 100% { opacity: 0; } } @keyframes tHole { 0% { transform: scale(0); } 40% { transform: scale(0); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } } @keyframes wDrop { 0% { transform: translateY(0px) scale(0.55,0.55); opacity: 0; } 10% { transform: translateY(1px) scale(1.05,0.95); opacity: 1; } 18% { transform: translateY(3px) scale(0.95,1.05); } 92% { transform: translateY(var(--fy)) scale(0.86,1.22); opacity: 1; } 100% { transform: translateY(var(--fy)) scale(1.4,0.3); opacity: 0; } } @keyframes wRipple { 0% { transform: scale(0.1); opacity: 0; } 10% { opacity: 1; } 55% { opacity: 0.75; } 100% { transform: scale(1); opacity: 0; } } @keyframes wCrown { 0% { transform: scaleY(0); opacity: 0; } 25% { transform: scaleY(1); opacity: 0.9; } 100% { transform: scaleY(0.1); opacity: 0; } } @keyframes wSpark { 0% { transform: translate(0px,0px); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(var(--sx), var(--sy)); opacity: 0; } } @keyframes beadBow { 0% { transform: translateY(0px); } 40% { transform: translateY(6px) scale(0.94); } 100% { transform: translateY(0px) scale(1); } } @keyframes dropFall { 0% { transform: translateY(-46px) scale(0.7,1.15); opacity: 0; } 15% { opacity: 0.95; } 62% { transform: translateY(0px) scale(0.85,1.1); opacity: 0.95; } 72% { transform: translateY(2px) scale(1.5,0.4); opacity: 0.6; } 100% { transform: translateY(2px) scale(1.8,0.2); opacity: 0; } } @keyframes dropRipple { 0% { transform: scale(0.6); opacity: 0; } 10% { opacity: 0.85; } 100% { transform: scale(2.8); opacity: 0; } } @keyframes beadPuff { 0% { transform: scale(1); } 38% { transform: scale(var(--ps)); } 100% { transform: scale(1); } } @keyframes beadSlide { from { transform: translate(var(--sx), var(--sy)); } to { transform: translate(0px, 0px); } } @keyframes tasselSwing { 0% { transform: rotate(0deg); } 18% { transform: rotate(calc(var(--amp) * 1deg)); } 40% { transform: rotate(calc(var(--amp) * -0.6deg)); } 60% { transform: rotate(calc(var(--amp) * 0.35deg)); } 80% { transform: rotate(calc(var(--amp) * -0.15deg)); } 100% { transform: rotate(0deg); } } @keyframes beadFlash { 0% { opacity: 0; transform: scale(0.6); } 35% { opacity: 1; transform: scale(1.35); } 100% { opacity: 0; transform: scale(1); } } @keyframes chapBreath { 0% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(255,210,140,0)); } 40% { transform: scale(1.06); filter: drop-shadow(0 0 12px rgba(255,210,140,0.75)); } 100% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(255,210,140,0)); } } @keyframes beadRise { 0% { transform: translate(var(--px), var(--py)); animation-timing-function: cubic-bezier(.3,.6,.4,1); } 32% { transform: translate(calc(var(--px) * 0.4), calc(var(--py) * 0.4 - 26px)); animation-timing-function: cubic-bezier(.45,0,.3,1); } 100% { transform: translate(0px, 0px); } } @keyframes beadLayToward { 0% { transform: translate(0px, 0px) rotate(0deg) scale(1); animation-timing-function: cubic-bezier(.4,0,.25,1); } 100% { transform: translate(calc(var(--px) + var(--qx)), calc(var(--py) + var(--qy))) rotate(var(--rr)) scale(var(--zs)); } } /* 22/10 : un seul mouvement, tombe puis roule sans arret (ALAE). */ @keyframes filFall { 0% { opacity: 0; transform: translateY(-110px); animation-timing-function: cubic-bezier(.4,0,.25,1); } 12% { opacity: 1; } 100% { opacity: 1; transform: translateY(0px); } } @keyframes beadRiseSol { 0% { transform: translate(var(--px), var(--py)) scale(var(--zs)); animation-timing-function: cubic-bezier(.3,.6,.4,1); } 32% { transform: translate(calc(var(--px) * 0.4), calc(var(--py) * 0.4 - 26px)) scale(1.05); animation-timing-function: cubic-bezier(.45,0,.3,1); } 100% { transform: translate(0px, 0px) scale(1); } } @keyframes beadLaySol { 0% { transform: translate(0px, 0px) scale(1); animation-timing-function: cubic-bezier(.4,0,.25,1); } 100% { transform: translate(var(--px), var(--py)) scale(var(--zs)); } } @keyframes beadLayRoule { 0% { transform: translate(0px, 0px) scale(1) rotate(0deg); animation-timing-function: cubic-bezier(.4,0,.25,1); } 70% { transform: translate(calc(var(--px) - var(--rx)), var(--py)) scale(var(--zs)) rotate(0deg); animation-timing-function: cubic-bezier(.15,.55,.3,1); } 100% { transform: translate(var(--px), var(--py)) scale(var(--zs)) rotate(var(--rr)); } } @keyframes beadLay { 0% { transform: translate(0px, 0px); animation-timing-function: cubic-bezier(.4,0,.25,1); } 100% { transform: translate(var(--px), var(--py)); } } /* 22/10 : chute en un seul mouvement, sans rebond ni arret (ALAE). */ @keyframes tasselRise { 0% { transform: var(--tr); } 100% { transform: none; } } @keyframes tasselLay { 0% { transform: none; } 100% { transform: var(--tr); } } @keyframes fadeLate { 0%, 70% { opacity: 0; } 100% { opacity: 1; } } @keyframes rayDown { 0% { transform: scaleY(0); opacity: 0; } 30% { transform: scaleY(1); opacity: 0.45; } 100% { transform: scaleY(1); opacity: 0; } } @keyframes rayHit { 0%, 25% { opacity: 0; transform: scale(0.4); } 45% { opacity: 0.35; transform: scale(1.3); } 100% { opacity: 0; transform: scale(1); } } @keyframes chapBow { 0% { transform: translateY(0) scale(1); } 40% { transform: translateY(34px) scale(0.95); } 60% { transform: translateY(34px) scale(0.95); } 100% { transform: translateY(0) scale(1); } } @keyframes beadPuff { 0% { transform: scale(1); } 40% { transform: scale(var(--ps, 3.5)); } 100% { transform: scale(1); } } @keyframes beadIn { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }'; document.head.appendChild(s); })();
 /* 25/10 : Al-Hamdu lillah — quand une colombe passe pres des perles, 2 ou 3 perles s'ecartent
    doucement pour la laisser passer, puis reviennent en douceur a leur place (ALAE). */
 window.alaeDoveAvoid = function () {
@@ -5833,12 +5840,14 @@ function Chapelet({
   React.useEffect(() => { if (!(_rest && !_laying)) { _setTwGo(false); return; } _setTwGo(false); let r2; const r1 = requestAnimationFrame(() => { r2 = requestAnimationFrame(() => _setTwGo(true)); }); return () => { cancelAnimationFrame(r1); cancelAnimationFrame(r2); }; }, [_rest, _laying, dhikrId]);
   React.useEffect(() => { if (!_laying) return; const t = setTimeout(() => _layTick(x => x + 1), 3900 - (Date.now() - _layT.current) + 30); return () => clearTimeout(t); }, [_laying]);
   /* disposition exacte de la niyya : [x, y, taille] releves sur l'ecran niyya */
-  const _niyya = (i) => { const q = [[225.6,628.1,0.755],[227.5,629.2,0.755],[270.5,619.7,0.755],[282.7,619.5,0.755],[209.5,618.9,0.755],[297.5,618.7,0.755],[314.7,621.7,0.755],[255.5,625.4,0.755],[267.2,619.1,0.755],[299.9,660.1,1.35],[267.4,629.0,0.755],[265.8,626.5,0.755],[304.6,618.5,0.755],[284.6,624.1,0.755],[224.9,624.6,0.755],[278.7,623.0,0.755],[187.7,619.5,0.755],[190.0,622.8,0.755],[212.0,622.7,0.755],[156.7,620.2,0.755],[149.3,624.8,0.755],[177.2,657.2,1.191],[156.7,626.3,0.755],[119.9,626.9,0.755],[144.9,627.0,0.755],[129.7,622.5,0.755],[186.1,618.3,0.755],[154.0,629.0,0.755],[93.2,624.8,0.755],[174.6,620.9,0.755],[173.1,627.9,0.755],[187.9,624.0,0.755],[160.4,619.0,0.755]][i % 33]; return { x: q[0], y: q[1], z: q[2] }; };
+  const _niyya = (i) => { const q = [[225.6,628.1,0.755],[140.0,606.0,0.6],[270.5,619.7,0.755],[282.7,619.5,0.755],[209.5,618.9,0.755],[297.5,618.7,0.755],[314.7,621.7,0.755],[255.5,625.4,0.755],[267.2,619.1,0.755],[299.9,660.1,1.35],[252.0,604.5,0.6],[108.0,621.5,0.755],[304.6,618.5,0.755],[284.6,624.1,0.755],[224.9,624.6,0.755],[278.7,623.0,0.755],[187.7,619.5,0.755],[190.0,622.8,0.755],[212.0,622.7,0.755],[156.7,620.2,0.755],[149.3,624.8,0.755],[177.2,657.2,1.191],[192.0,607.0,0.6],[119.9,626.9,0.755],[144.9,627.0,0.755],[129.7,622.5,0.755],[186.1,618.3,0.755],[154.0,629.0,0.755],[93.2,624.8,0.755],[174.6,620.9,0.755],[173.1,627.9,0.755],[292.0,606.0,0.6],[160.4,619.0,0.755]][i % 33]; return { x: q[0], y: q[1], z: q[2] }; };
+  const _SOL_DY = 112;
   const _pile = (i) => {
     /* 21/10 : disposition reprise de la photo choisie par ALAE (sibha cassee), vue de face : 8 perles encore sur le fil pres du pompon, les autres eparpillees (ALAE). */
     /* 29/11 : disposition au sol validee par ALAE (perles reunies au milieu, un peu espacees, 2 un peu a l'ecart). */
     const T = [[134.3, 669.4],[149.4, 672.1],[170.8, 668.2],[186.0, 670.8],[199.8, 669.6],[215.1, 671.3],[232.7, 670.9],[249.1, 666.7],[265.5, 666.8],[113.9, 682.3],[132.4, 688.5],[147.7, 689.0],[161.1, 686.3],[186.3, 690.8],[199.5, 688.5],[217.3, 689.1],[231.3, 685.8],[253.3, 689.4],[272.7, 686.7],[286.0, 686.9],[103.1, 715.6],[133.4, 703.4],[150.2, 707.5],[172.6, 706.1],[189.1, 705.5],[205.3, 706.5],[222.8, 707.5],[247.3, 702.9],[261.4, 707.4],[298.1, 712.4],[161.1, 686.3],[186.3, 690.8],[199.5, 688.5]];
-    return _niyya(i);
+    /* 12/12 : perles au sol descendues au niveau des 2 boutons du bas (actualiser / vibration), un peu au-dessus (ALAE) */
+    const _n = _niyya(i); return { x: _n.x + (-7.6), y: _n.y + _SOL_DY, z: _n.z }; /* 12/12 : centre sous le compteur, autant de perles a gauche qu'a droite (ALAE) */
   };
   const _pileStyle = (b, i) => {
     if (style !== 'fullRing') return {};
@@ -5846,7 +5855,10 @@ function Chapelet({
     const p = _pile(i), z = p.z, v = { '--px': (p.x - b.x) + 'px', '--py': (p.y - b.y) + 'px', '--zs': z, transformBox: 'fill-box', transformOrigin: 'center' };
     if (_rising) return Object.assign(v, { animation: `beadRiseSol 2.6s cubic-bezier(.45,.05,.25,1) ${(positions.length - i) * 0.03}s both` });
     const _cache = i >= 33; /* 29/11 : 30 perles visibles au sol */
-    const _sol = `translate(${p.x - b.x}px, ${p.y - b.y}px) scale(${z})`;
+    /* 12/12 : 3 perles de devant roulent encore un peu a la fin de la chute avant de s'arreter, comme une vraie sibha (ALAE) */
+    const _roule = { 9: [26, 200], 21: [-24, -210], 6: [16, 150] }[i];
+    const _sol = `translate(${p.x - b.x}px, ${p.y - b.y}px) scale(${z})` + (_roule ? ` rotate(${_roule[1]}deg)` : '');
+    if (_laying && _roule) return Object.assign(v, { '--rx': _roule[0] + 'px', '--rr': _roule[1] + 'deg', transform: _sol, transition: 'none', animation: `beadLayRoule 3.7s linear ${i * 0.012}s both` });
     if (_laying) return Object.assign(v, { transform: _sol, transition: 'none', animation: `beadLaySol 2.6s linear ${i * 0.012}s both` }, _cache ? { opacity: 0 } : null);
     if (_rest) return Object.assign(v, { transform: _sol, transition: 'none' }, _cache ? { opacity: 0 } : null);
     return {};
@@ -8318,9 +8330,10 @@ function SettingsScreen({
   }, {
     /* 28/10 : icone de l'app au choix (ALAE). */
     label: isAr ? 'أيقونة التطبيق' : lang === 'fr' ? "Icône de l'app" : lang === 'tur' ? "Uygulama simgesi" : lang === 'ind' ? "Ikon aplikasi" : 'App icon',
-    value: settings.appIcon === 'AppIcon-Onyx' ? (isAr ? 'أسود' : 'Onyx') : (isAr ? 'لازوردي' : 'Lapis'),
+    /* 12/12 : 3e couleur, Emeraude (meme icone, vert) — un toucher passe a la suivante (ALAE). */
+    value: settings.appIcon === 'AppIcon-Onyx' ? (isAr ? 'أسود' : 'Onyx') : settings.appIcon === 'AppIcon-Emeraude' ? (isAr ? 'زُمُرُّدي' : ({ fr: 'Émeraude', tur: 'Zümrüt', ind: 'Zamrud' }[lang] || 'Emerald')) : (isAr ? 'لازوردي' : 'Lapis'),
     onClick: () => {
-      const v = settings.appIcon === 'AppIcon-Onyx' ? 'AppIcon' : 'AppIcon-Onyx';
+      const v = settings.appIcon === 'AppIcon-Onyx' ? 'AppIcon-Emeraude' : settings.appIcon === 'AppIcon-Emeraude' ? 'AppIcon' : 'AppIcon-Onyx';
       saveSetting('appIcon', v);
       if (navigator.vibrate) try { navigator.vibrate(8); } catch (_) {}
       try { window.webkit.messageHandlers.alae.postMessage({ type: 'setIcon', name: v }); } catch (_) {}
@@ -8541,7 +8554,7 @@ function SettingsScreen({
       color: T.textDim,
       marginTop: 12
     }
-  }, "v 1.0.29")), /*#__PURE__*/React.createElement("div", {
+  }, "v 1.0.30")), /*#__PURE__*/React.createElement("div", {
     className: "settings-scroll",
     style: {
       position: 'absolute',
@@ -10753,7 +10766,20 @@ function CommunityScreen({
     strokeWidth: "1.5",
     strokeLinecap: "round",
     strokeLinejoin: "round"
-  }))), !q && data.favs.length > 0 && /*#__PURE__*/React.createElement("div", {
+  }))), !q && (() => {
+    /* 12/12 : khatma en cours et nombre de fois ou le Coran a ete termine (ALAE) */
+    const Lc = window.alaeLecture; if (!Lc) return null;
+    const lu = Lc.lire(), j = Lc.juzCycle(lu), k = Lc.khatmas(lu);
+    const t = { fr: ['Khatma en cours', 'juz'], en: ['Current khatma', 'juz'], tur: ['Devam eden hatim', 'cüz'], ind: ['Khatam berjalan', 'juz'], ar: ['الخَتْمة الحالية', 'جزء'] }[lang] || ['Khatma en cours', 'juz'];
+    const h = React.createElement;
+    return h('div', { style: { marginBottom: 14, padding: '12px 14px', borderRadius: 15, background: 'rgba(18,14,9,0.6)', boxShadow: 'inset 0 0 0 0.5px rgba(232,200,140,0.16)', direction: isAr ? 'rtl' : 'ltr' } },
+      h('div', { style: { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 } },
+        h('div', { style: { fontFamily: isAr ? 'Amiri, serif' : '-apple-system,sans-serif', fontSize: isAr ? 16 : 12.5, letterSpacing: isAr ? 0 : '0.06em', color: T.goldLight } }, t[0]),
+        h('div', { style: { fontFamily: 'Georgia, serif', fontSize: 20, color: T.text, direction: 'ltr' } }, j, h('span', { style: { fontSize: 13, color: T.textMuted } }, ' / 30 ' + t[1]))),
+      h('div', { style: { height: 4, borderRadius: 2, marginTop: 8, background: 'rgba(216,180,138,0.16)', overflow: 'hidden' } },
+        h('div', { style: { height: '100%', width: j / 30 * 100 + '%', background: 'linear-gradient(90deg,#B67F4E,#E8C88C)' } })),
+      k > 0 && h('div', { style: { marginTop: 8, fontFamily: isAr ? 'Amiri, serif' : '-apple-system,sans-serif', fontSize: isAr ? 15 : 12, color: '#EDC892', textAlign: 'center' } }, '✦ ' + window.alaeTexteKhatmas(k, lang)));
+  })(), !q && data.favs.length > 0 && /*#__PURE__*/React.createElement("div", {
     style: {
       marginBottom: 14
     }
@@ -10841,6 +10867,8 @@ function SurahReader({
   };
   const total = SUR.pages || SUR.count || 1;
   const [page, setPage] = React.useState(startPage);
+  /* 12/12 : page restee 12 s a l'ecran = page lue (juz et khatmas, ALAE) */
+  React.useEffect(() => { const t = setTimeout(() => { try { window.alaeLecture && window.alaeLecture.noter(SUR.n, page); } catch (e) {} }, 12000); return () => clearTimeout(t); }, [page]);
   const [loaded, setLoaded] = React.useState(false);
   const [dir, setDir] = React.useState(1);
   /* 15/11 : tour de page (ALAE) — la page qui part pivote autour de la reliure (droite), reflet d'or, onde de lumiere sur la soie, poussiere d'or. Coupe si « reduire les animations ». */
@@ -15037,6 +15065,47 @@ window.alaeCroissantMenu = function () {
 };
 /* 30/11 : ecran verrouille (ALAE) — envoie aux widgets les juz et les dates, et pilote le compte a rebours en direct.
    Rien de la section protegee n'est envoye. */
+/* 12/12 : lecture du Coran (ALAE) — une page restee 12 s a l'ecran compte comme lue.
+   Toutes les pages lues (657 images du mushaf de l'app) = une khatma de plus, puis on recommence.
+   Pendant le Ramadan, chaque nouvelle page lue compte aussi pour les juz du Ramadan. */
+/* 12/12 : « Coran terminé 2 fois » (ALAE) */
+window.alaeTexteKhatmas = (n, lang) => ({
+  fr: n === 1 ? 'Coran terminé 1 fois' : 'Coran terminé ' + n + ' fois',
+  en: n === 1 ? 'Quran completed once' : 'Quran completed ' + n + ' times',
+  tur: "Kur'an " + n + ' kez hatmedildi',
+  ind: "Khatam Al-Qur'an " + n + ' kali',
+  ar: 'خَتَمْتَ القرآن ' + (n === 1 ? 'مرّة واحدة' : n === 2 ? 'مرّتين' : n + ' مرّات')
+}[lang] || ('Coran terminé ' + n + ' fois'));
+window.alaeLecture = (function () {
+  const CLE = 'alae.lecture';
+  const lire = () => { try { return JSON.parse(localStorage.getItem(CLE)) || {}; } catch (e) { return {}; } };
+  const total = () => ((window.QURAN_SURAHS || []).reduce((a, x) => a + (x.pages || 0), 0)) || 657;
+  const vers30 = n => Math.floor(n / total() * 30 + 1e-9);
+  return {
+    lire: lire,
+    total: total,
+    /* juz de la khatma en cours (0 a 30) */
+    juzCycle: o => vers30(Object.keys((o || lire()).lues || {}).length),
+    khatmas: o => (o || lire()).khatmas || 0,
+    /* juz lus dans l'app pendant le Ramadan de cette annee */
+    juzRamadan: an => vers30(((lire().ramadan || {})[an]) || 0),
+    noter: function (n, p) {
+      if (!n || !p) return;
+      const o = lire(); o.lues = o.lues || {};
+      const k = n + ':' + p;
+      if (o.lues[k]) return;
+      o.lues[k] = 1;
+      try {
+        const r = JSON.parse(localStorage.getItem('alae.ramadan') || '{}') || {};
+        const ra = window.alaeRamadan && window.alaeRamadan(new Date(), r.decalage || 0);
+        if (ra && ra.etat === 'pendant') { o.ramadan = o.ramadan || {}; o.ramadan[ra.annee] = (o.ramadan[ra.annee] || 0) + 1; }
+      } catch (e) {}
+      if (Object.keys(o.lues).length >= total()) { o.khatmas = (o.khatmas || 0) + 1; o.lues = {}; o.derniere = Date.now(); }
+      try { localStorage.setItem(CLE, JSON.stringify(o)); } catch (e) {}
+      try { window.alaeSyncRamadan && window.alaeSyncRamadan(window.__alaeLangue || 'fr'); } catch (e) {}
+    }
+  };
+})();
 window.alaeSyncRamadan = function (lang) {
   try {
     const pont = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.alae;
@@ -15045,8 +15114,11 @@ window.alaeSyncRamadan = function (lang) {
     const now = new Date(), ra = window.alaeRamadan(now, o.decalage || 0);
     if (!ra) return;
     const z = n => String(n).padStart(2, '0');
-    const juz = ra.etat === 'avant' ? 0 : (((o.annees || {})[ra.annee] || {}).juz || 0);
-    pont.postMessage({ type: 'widgetRamadan', juz: juz, debut: ra.debut.getFullYear() + '-' + z(ra.debut.getMonth() + 1) + '-' + z(ra.debut.getDate()), longueur: ra.longueur, lang: lang || 'fr' });
+    if (lang) window.__alaeLangue = lang;
+    const Lc = window.alaeLecture, lu = Lc ? Lc.lire() : {};
+    /* 12/12 : juz du Ramadan = pages lues dans l'app + les + / − de la page Ramadan (ALAE) */
+    const juz = ra.etat === 'avant' ? 0 : Math.max(0, (Lc ? Lc.juzRamadan(String(ra.annee)) : 0) + (((o.annees || {})[ra.annee] || {}).juz || 0));
+    pont.postMessage({ type: 'widgetRamadan', juz: juz, khatmas: Lc ? Lc.khatmas(lu) : 0, juzCycle: Lc ? Lc.juzCycle(lu) : 0, debut: ra.debut.getFullYear() + '-' + z(ra.debut.getMonth() + 1) + '-' + z(ra.debut.getDate()), longueur: ra.longueur, lang: lang || 'fr' });
     const jour = n => new Date(now.getFullYear(), now.getMonth(), now.getDate() + n);
     const jeune = d => { const k = Math.round((d - ra.debut) / 86400000) + 1; return k >= 1 && k <= ra.longueur; };
     const a = window.alaeHeuresDuJour(jour(0)), hier = window.alaeHeuresDuJour(jour(-1)), dem = window.alaeHeuresDuJour(jour(1));
@@ -15059,7 +15131,7 @@ window.alaeSyncRamadan = function (lang) {
     /* 11/12 : « Iftar à 18:08 » / « Sahour jusqu'à 05:26 » au lieu de « Maghrib · 18:08 » (ALAE). */
     const P = { fr: [h => 'Iftar à ' + h, h => "Sahour jusqu'à " + h], en: [h => 'Iftar at ' + h, h => 'Suhoor until ' + h], tur: [h => 'İftar ' + h, h => 'Sahur ' + h + "'e kadar"], ind: [h => 'Berbuka pukul ' + h, h => 'Sahur hingga ' + h], ar: [h => 'الإفطار ' + h, h => 'السحور حتى ' + h] }[lang] || [h => 'Iftar à ' + h, h => "Sahour jusqu'à " + h];
     const i = c.g === 'iftar' ? 0 : 1;
-    pont.postMessage({ type: 'directRamadan', enabled: true, debut: c.debut.getTime() / 1000, fin: c.fin.getTime() / 1000, titre: T[i], heure: P[i](z(c.fin.getHours()) + ':' + z(c.fin.getMinutes())), theme: (JSON.parse(localStorage.getItem('misbaha.v1') || '{}').theme) || 'gold' });
+    pont.postMessage({ type: 'directRamadan', enabled: true, debut: c.debut.getTime() / 1000, fin: c.fin.getTime() / 1000, titre: T[i], heure: P[i](z(c.fin.getHours()) + ':' + z(c.fin.getMinutes())), theme: (t => t === 'copper' ? 'akmam' : t)(JSON.parse(localStorage.getItem('misbaha.v1') || '{}').theme) || 'gold' });
   } catch (e) {}
 };
 function RamadanScreen({ lang = 'fr' }) {
@@ -15153,7 +15225,11 @@ function RamadanScreen({ lang = 'fr' }) {
     sauver({ jours: j, juz: suivi.juz || 0 }); window.alaeRappelRattrapage(lang); vib();
   };
   const noterAuj = () => { if (!ra || ra.etat !== 'pendant' || suivi.jours[ra.jour] === 'j') return; const j = Object.assign({}, suivi.jours); j[ra.jour] = 'j'; sauver({ jours: j, juz: suivi.juz || 0 }); window.alaeRappelRattrapage(lang); vib(); };
-  const juz = n => { sauver({ jours: suivi.jours || {}, juz: Math.max(0, Math.min(30, (suivi.juz || 0) + n)) }); vib(); };
+  /* 12/12 : juz = pages lues dans l'app pendant le Ramadan + les + / − (lecture dans un vrai mushaf) (ALAE) */
+  const juzAuto = window.alaeLecture ? window.alaeLecture.juzRamadan(an) : 0;
+  const juzVu = Math.max(0, juzAuto + (suivi.juz || 0));
+  const khatmas = window.alaeLecture ? window.alaeLecture.khatmas() : 0;
+  const juz = n => { if (n < 0 && juzVu <= 0) return; sauver({ jours: suivi.jours || {}, juz: Math.max(-juzAuto, Math.min(60, (suivi.juz || 0) + n)) }); vib(); };
   const valeurs = Object.keys(suivi.jours || {}).map(k => suivi.jours[k]);
   const nbJ = valeurs.filter(v => v === 'j').length, nbR = valeurs.filter(v => v === 'r').length, nbK = valeurs.filter(v => v === 'k').length;
   const R = {
@@ -15324,11 +15400,12 @@ function RamadanScreen({ lang = 'fr' }) {
         sousTitre(L.coran),
         ouvert && h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 18, direction: 'ltr' } },
           rond('−', () => juz(-1), '-1 juz'),
-          h('div', { style: { fontFamily: num, fontSize: 40, lineHeight: 1, minWidth: 56, color: T.text, fontVariantNumeric: 'lining-nums' } }, suivi.juz || 0),
+          h('div', { style: { fontFamily: num, fontSize: 40, lineHeight: 1, minWidth: 56, color: T.text, fontVariantNumeric: 'lining-nums' } }, juzVu),
           rond('+', () => juz(1), '+1 juz')),
         ouvert && h('div', { style: { height: 4, borderRadius: 2, background: 'rgba(216,180,138,0.16)', overflow: 'hidden' } },
-          h('div', { style: { height: '100%', width: (suivi.juz || 0) / 30 * 100 + '%', background: 'linear-gradient(90deg,' + T.gold + ',' + T.goldLight + ')' } })),
+          h('div', { style: { height: '100%', width: Math.min(30, juzVu) / 30 * 100 + '%', background: 'linear-gradient(90deg,' + T.gold + ',' + T.goldLight + ')' } })),
         ouvert && petit(L.juz),
+        khatmas > 0 && petit(window.alaeTexteKhatmas(khatmas, lang)),
         h('div', { style: { display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 8 } },
           pilule(L.ouvrir, () => window.__alaeGo && window.__alaeGo('community'), false),
           /* 06/12 : fa-dhkuruni adhkurkum (Coran 2:152) -> le compteur de dhikr */
@@ -19604,7 +19681,7 @@ window.AsmaScreen = AsmaScreen;
         color: T.textDim,
         textAlign: isAr ? 'right' : 'left'
       }
-    }, "v 1.0.29 ", /*#__PURE__*/React.createElement("a", {
+    }, "v 1.0.30 ", /*#__PURE__*/React.createElement("a", {
       href: "https://www.lestyle.be",
       target: "_blank",
       rel: "noopener noreferrer",

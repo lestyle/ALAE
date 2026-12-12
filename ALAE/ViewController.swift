@@ -754,8 +754,10 @@ class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
                                  CLLocationCoordinate2D(latitude: c.latitude + dLat, longitude: c.longitude - dLon),
                                  CLLocationCoordinate2D(latitude: c.latitude - dLat, longitude: c.longitude + dLon),
                                  CLLocationCoordinate2D(latitude: c.latitude - dLat, longitude: c.longitude - dLon)]
+                    // 12/12 : 3 mots x 5 zones = 15 demandes (Apple Plans limite a ~50 par minute).
                     var mots = [q]
-                    for m in ["mosque", "mosquée", "moskee", "مسجد", "cami"] where !mots.contains(m) { mots.append(m) }
+                    for m in ["mosque", "مسجد"] where !mots.contains(m) && mots.count < 3 { mots.append(m) }
+                    if mots.count < 3 && !mots.contains("mosquée") { mots.append("mosquée") }
                     lancer(mots, loc, rayon * 1.15, zones, rayon * 1.2, 0)
                 }
             } else if proche, let mo = moi {
@@ -852,6 +854,8 @@ class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
         if type == "widgetRamadan" {
             if let ud = UserDefaults(suiteName: appGroupID) {
                 ud.set(body["juz"] as? Int ?? 0, forKey: "ramadanJuz")
+                ud.set(body["khatmas"] as? Int ?? 0, forKey: "alaeKhatmas")     // 12/12 : Coran termine N fois (ALAE)
+                ud.set(body["juzCycle"] as? Int ?? 0, forKey: "alaeJuzCycle")   // 12/12 : juz de la khatma en cours
                 ud.set(body["debut"] as? String ?? "", forKey: "ramadanDebut")
                 ud.set(body["longueur"] as? Int ?? 30, forKey: "ramadanLongueur")
                 ud.set(body["lang"] as? String ?? "fr", forKey: "alaeLangue")

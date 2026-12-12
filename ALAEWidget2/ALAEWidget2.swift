@@ -570,6 +570,8 @@ struct AlaeVerrouEntry: TimelineEntry {
     let jeune: String?          // "iftar" ou "sahour" pendant le Ramadan
     let juz: Int
     let lang: String
+    var joursAvantRamadan: Int = 0   // 12/12 : > 0 avant le Ramadan -> compte a rebours (ALAE)
+    var juzCycle: Int = 0            // 12/12 : juz de la khatma en cours
 }
 
 enum AlaeVerrouData {
@@ -580,6 +582,7 @@ enum AlaeVerrouData {
         let lang = ud?.string(forKey: "alaeLangue") ?? "fr"
         let ville = ud?.string(forKey: "prayerCity") ?? ""
         let juz = ud?.integer(forKey: "ramadanJuz") ?? 0
+        let juzCycle = ud?.integer(forKey: "alaeJuzCycle") ?? 0
         let longueur = ud?.integer(forKey: "ramadanLongueur") ?? 30
 
         let cal = Calendar(identifier: .gregorian)
@@ -633,9 +636,15 @@ enum AlaeVerrouData {
                     }
                 }
             }
+            var jours = 0
+            if let debut = debut {
+                let j = cal.dateComponents([.day], from: cal.startOfDay(for: moment), to: cal.startOfDay(for: debut)).day ?? 0
+                if j > 0 { jours = j }
+            }
             return AlaeVerrouEntry(date: moment, ville: ville, actuelle: actuelle?.item,
                                    suivante: suivante?.item, cible: cible,
-                                   precedente: depart, jeune: jeune, juz: juz, lang: lang)
+                                   precedente: depart, jeune: jeune, juz: juz, lang: lang,
+                                   joursAvantRamadan: jours, juzCycle: juzCycle)
         }
 
         // Une entree a chaque priere : le widget change seul, sans ouvrir l'app.
@@ -756,14 +765,35 @@ struct AlaeVerrouIftarView: View {
 
 struct AlaeVerrouCoranView: View {
     let e: AlaeVerrouEntry
-    var body: some View {
-        Gauge(value: Double(max(0, min(30, e.juz))), in: 0...30) {
-            Text("JUZ")
-        } currentValueLabel: {
-            Text("\(e.juz)")
+    /// 12/12 : « jours » avant le Ramadan, dans la langue de l'app (ALAE).
+    private var motJours: String {
+        switch e.lang {
+        case "en": return "DAYS"
+        case "tur": return "GÜN"
+        case "ind": return "HARI"
+        case "ar": return "يوم"
+        default: return "JOURS"
         }
-        .gaugeStyle(.accessoryCircular)
-        .alaeFondVerrou()
+    }
+    var body: some View {
+        if e.joursAvantRamadan > 0 {
+            // Avant le Ramadan : les jours restants au centre ; l'anneau = la khatma en cours (pages lues dans l'app).
+            Gauge(value: Double(max(0, min(30, e.juzCycle))), in: 0...30) {
+                Text(motJours)
+            } currentValueLabel: {
+                Text("\(e.joursAvantRamadan)")
+            }
+            .gaugeStyle(.accessoryCircular)
+            .alaeFondVerrou()
+        } else {
+            Gauge(value: Double(max(0, min(30, e.juz))), in: 0...30) {
+                Text("JUZ")
+            } currentValueLabel: {
+                Text("\(e.juz)")
+            }
+            .gaugeStyle(.accessoryCircular)
+            .alaeFondVerrou()
+        }
     }
 }
 
@@ -789,7 +819,7 @@ struct AlaeVerrouCoran: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "AlaeVerrouCoran", provider: AlaeVerrouProvider()) { AlaeVerrouCoranView(e: $0) }
             .configurationDisplayName("Coran — آلاء")
-            .description("Les juz lus pendant le Ramadan.")
+            .description("Jours avant le Ramadan, puis les juz lus pendant le Ramadan.")
             .supportedFamilies([.accessoryCircular])
     }
 }
