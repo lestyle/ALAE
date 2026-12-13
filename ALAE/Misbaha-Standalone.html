@@ -13925,9 +13925,9 @@ function CompassOr({ qibla, isAligned, distance, lang }) {
     A('<g opacity=".7"><circle r="178.5" fill="none" stroke="#E8C88C" stroke-width="1.2" stroke-dasharray="38 22 6 22 60 300"/><animateTransform attributeName="transform" type="rotate" from="360" to="0" dur="24s" repeatCount="indefinite"/></g>');
     for (let k = 0; k < 8; k++) { const a = rad(k * 45 + 22.5); A('<circle cx="' + f(Math.sin(a) * 174) + '" cy="' + f(-Math.cos(a) * 174) + '" r="2.1" fill="#7CF0A8" filter="url(#qglow)"><animate attributeName="opacity" values=".15;1;.15" dur="2.4s" begin="' + (k * 0.3).toFixed(1) + 's" repeatCount="indefinite"/></circle>'); }
     /* grand cercle en or et son reflet */
-    A('<circle r="166" fill="none" stroke="url(#qor)" stroke-width="7" filter="url(#qglow)"/>');
-    A('<g filter="url(#qglow2)"><circle r="166" fill="none" stroke="#FFFBEA" stroke-width="5" stroke-dasharray="90 953" stroke-linecap="round"/><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="3.6s" repeatCount="indefinite"/></g>');
-    A('<circle r="166" fill="none" stroke="#FFE7A8" stroke-width="10" stroke-opacity="0"><animate attributeName="stroke-opacity" values="0;.35;0" dur="2.2s" repeatCount="indefinite"/></circle>');
+    A('<circle r="166" fill="none" stroke="url(#qor)" stroke-width="3.5" filter="url(#qglow)"/>');
+    A('<g filter="url(#qglow2)"><circle r="166" fill="none" stroke="#FFFBEA" stroke-width="2.5" stroke-dasharray="90 953" stroke-linecap="round"/><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="3.6s" repeatCount="indefinite"/></g>');
+    A('<circle r="166" fill="none" stroke="#FFE7A8" stroke-width="5" stroke-opacity="0"><animate attributeName="stroke-opacity" values="0;.35;0" dur="2.2s" repeatCount="indefinite"/></circle>');
     A('<circle r="158" fill="url(#qface)" stroke="#000" stroke-width="2"/><circle r="156" fill="none" stroke="#E8C88C" stroke-opacity=".55" stroke-width=".8"/>');
     /* carte qui tourne avec le telephone */
     A('<g data-q="carte">');
