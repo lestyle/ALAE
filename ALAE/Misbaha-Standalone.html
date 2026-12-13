@@ -11148,9 +11148,18 @@ function SurahReader({
       });
     }));
   })() : null;
-  const tradDispo = lang === 'fr' && SUR.n >= 1 && SUR.n <= 114;
+  /* 13/12 : traductions QuranEnc aussi en anglais (Rowwad), turc (Rowwad) et indonesien (Ministere des Affaires religieuses) (ALAE) */
+  const TRADS = {
+    fr: ['ALAE_TRAD_FR', 'trad-fr-rashid.js', ['Traduction française : Rachid Maach', 'Éditeur : The Association for Multi-lingual islamic Content', 'Source : QuranEnc.com · version 1.0.3'], 'Traduction'],
+    en: ['ALAE_TRAD_EN', 'trad-en-rwwad.js', ['English translation: Rowwad Translation Center', 'Source: QuranEnc.com · version 1.0.22'], 'Translation'],
+    tur: ['ALAE_TRAD_TR', 'trad-tr-rwwad.js', ['Türkçe meal: Rowwad Translation Center', 'Kaynak: QuranEnc.com · sürüm 1.0.4'], 'Meal'],
+    ind: ['ALAE_TRAD_ID', 'trad-id-affairs.js', ['Terjemahan: Kementerian Agama Republik Indonesia', 'Sumber: QuranEnc.com · versi 1.0.1'], 'Terjemahan']
+  };
+  const TR = TRADS[lang];
+  const tradDispo = !!TR && SUR.n >= 1 && SUR.n <= 114;
+  const plusieursBoutons = tradDispo || ((lang === 'fr' || lang === 'ar') && SUR.n >= 1 && SUR.n <= 114);
   const tafDispo = (lang === 'fr' || lang === 'ar') && SUR.n >= 1 && SUR.n <= 114;
-  const sourceTexte = quoi => quoi === 'trad' ? ['ALAE_TRAD_FR', 'trad-fr-rashid.js'] : lang === 'ar' ? ['ALAE_TAFSIR_AR', 'tafsir-ar-mukhtasar.js'] : ['ALAE_TAFSIR_FR', 'tafsir-fr-mukhtasar.js'];
+  const sourceTexte = quoi => quoi === 'trad' ? (TR || TRADS.fr).slice(0, 2) : lang === 'ar' ? ['ALAE_TAFSIR_AR', 'tafsir-ar-mukhtasar.js'] : ['ALAE_TAFSIR_FR', 'tafsir-fr-mukhtasar.js'];
   const ouvrirTrad = quoi => {
     haptic('soft'); setTrad(quoi); setTradErreur(false);
     const nomF = sourceTexte(quoi);
@@ -11174,19 +11183,19 @@ function SurahReader({
     const versets = brut && (taf ? brut.map(t => [t, '']) : brut);
     const infos = () => rtl ? ['المختصر في تفسير القرآن الكريم', 'صادر عن مركز تفسير للدراسات القرآنية', 'المصدر: QuranEnc.com · الإصدار 1.0.0']
       : taf ? ['La traduction en français du Résumé de l’Exégèse du noble Coran', 'Publié par le Centre d’Exégèse pour les Études Coraniques', 'Source : QuranEnc.com · version 1.0.0']
-      : ['Traduction française : Rachid Maach', 'Éditeur : The Association for Multi-lingual islamic Content', 'Source : QuranEnc.com · version 1.0.3'];
+      : (TR || TRADS.fr)[2];
     const gris = '#A89582', or = '#E8C39A';
     const info = { color: gris, fontSize: 11.5, lineHeight: 1.45, marginTop: 4 };
     return h('div', { key: 'trad', 'data-alae': 'trad', onClick: () => setTrad(null), style: { position: 'absolute', inset: 0, zIndex: 300, background: 'rgba(0,0,0,.55)', direction: rtl ? 'rtl' : 'ltr', textAlign: rtl ? 'right' : 'left', fontFamily: rtl ? 'Amiri, serif' : '-apple-system, Inter, sans-serif' } },
       h('div', { onClick: e => e.stopPropagation(), style: { position: 'absolute', left: 0, right: 0, bottom: 0, top: 'calc(env(safe-area-inset-top) + 56px)', background: '#14110E', borderTop: '1.5px solid #C8976A', borderRadius: '24px 24px 0 0', display: 'flex', flexDirection: 'column', overflow: 'hidden' } },
         h('div', { style: { display: 'flex', gap: 10, alignItems: 'center', paddingTop: 14, paddingBottom: 14, paddingInlineStart: 20, paddingInlineEnd: 14, borderBottom: '1.5px solid #C8976A', flexShrink: 0 } },
           h('div', { style: { flex: 1, minWidth: 0 } },
-            h('div', { style: { color: or, fontSize: 18, fontWeight: 700 } }, rtl ? 'التفسير · ' + (SUR.ar || '') : (taf ? 'Tafsir · ' : 'Traduction · ') + (SUR.file || SUR.folder || ''))),
+            h('div', { style: { color: or, fontSize: 18, fontWeight: 700 } }, rtl ? 'التفسير · ' + (SUR.ar || '') : (taf ? 'Tafsir · ' : (TR || TRADS.fr)[3] + ' · ') + (SUR.file || SUR.folder || ''))),
           h('button', { type: 'button', 'data-alae': 'trad-taille', 'aria-label': 'Taille du texte', onClick: tailleSuivante, style: Object.assign({ direction: 'ltr', fontFamily: '-apple-system, Inter, sans-serif', width: 48, height: 36, borderRadius: 18, padding: 0, flexShrink: 0, fontWeight: 700, cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }, tradTaille ? { color: '#2A1B0C', border: '1.5px solid #F3D9AE', background: 'linear-gradient(180deg,#E3C29B,#C8976A 48%,#A9733F)' } : { color: or, border: '1.5px solid #C8976A', background: 'transparent' }) },
             h('span', { style: { fontSize: 19 } }, 'T'), h('span', { style: { fontSize: 14 } }, 't')),
           h('button', { type: 'button', 'data-alae': 'trad-fermer', 'aria-label': 'Fermer', onClick: () => { haptic('soft'); setTrad(null); }, style: { width: 36, height: 36, padding: 0, flexShrink: 0, border: 'none', background: 'transparent', color: or, fontSize: 24, cursor: 'pointer' } }, '×')),
         h('div', { 'data-alae': 'trad-liste', style: { marginTop: 4, WebkitMaskImage: 'linear-gradient(to bottom, transparent 0, #000 26px)', maskImage: 'linear-gradient(to bottom, transparent 0, #000 26px)', flex: 1, minHeight: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', padding: '26px 20px calc(24px + env(safe-area-inset-bottom))', userSelect: 'text', WebkitUserSelect: 'text' } },
-          !versets ? h('div', { style: { color: gris, padding: '28px 0', textAlign: 'center', fontSize: 14 } }, tradErreur ? (rtl ? 'تعذّر تحميل التفسير.' : taf ? 'Le tafsir n’a pas pu être chargé.' : 'La traduction n’a pas pu être chargée.') : (rtl ? 'جارٍ التحميل…' : 'Chargement…'))
+          !versets ? h('div', { style: { color: gris, padding: '28px 0', textAlign: 'center', fontSize: 14 } }, tradErreur ? (rtl ? 'تعذّر تحميل التفسير.' : taf ? 'Le tafsir n’a pas pu être chargé.' : ({ en: 'The translation could not be loaded.', tur: 'Meal yüklenemedi.', ind: 'Terjemahan tidak dapat dimuat.' }[lang] || 'La traduction n’a pas pu être chargée.')) : (rtl ? 'جارٍ التحميل…' : ({ en: 'Loading…', tur: 'Yükleniyor…', ind: 'Memuat…' }[lang] || 'Chargement…')))
           /* traducteur, source et version : une seule fois, tout en bas d'Al-Fatiha (demande du 01/12) */
           : [versets.map((v, i) => h('div', { key: i, 'data-alae': 'verset', style: { padding: '13px 0', borderBottom: '1px solid rgba(255,255,255,.07)' } },
               h('div', { style: { display: 'flex', gap: 12 } },
@@ -11529,19 +11538,19 @@ function SurahReader({
       width: '22%'
     }
   })), (memoDispo || tradDispo || tafDispo) && /*#__PURE__*/React.createElement("div", {
-    style: { display: 'flex', justifyContent: 'center', gap: tradDispo ? 8 : 10, padding: tafDispo ? '0 12px' : 0, flexShrink: 0 }
+    style: { display: 'flex', justifyContent: 'center', gap: tradDispo ? 8 : 10, padding: plusieursBoutons ? '0 12px' : 0, flexShrink: 0 }
   }, memoDispo && /*#__PURE__*/React.createElement("button", {
     type: 'button',
     'data-alae': 'memoriser',
     'aria-pressed': memo,
     onClick: () => { haptic('soft'); setZoom(false); setTurn(null); setCadre(null); setVues({ page: page, l: {} }); setMemo(m => !m); },
-    style: Object.assign({ minWidth: tafDispo ? 0 : 180, flex: tafDispo ? '1 1 0' : 'none', maxWidth: tafDispo ? 150 : 'none', height: 40, padding: tafDispo ? '0 4px' : '0 22px', borderRadius: 22, display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1, fontFamily: isAr ? 'Amiri, serif' : '-apple-system, Inter, sans-serif', fontSize: isAr ? 18 : 14, fontWeight: 600, letterSpacing: isAr ? 0 : '0.02em', cursor: 'pointer', WebkitTapHighlightColor: 'transparent', textShadow: 'none' }, memo ? { color: '#2A1B0C', border: '1px solid #F3D9AE', background: 'linear-gradient(180deg,#E3C29B,#C8976A 48%,#A9733F)' } : { color: '#E7BC7E', border: '1px solid #A2713B', background: '#17130F' })
+    style: Object.assign({ minWidth: plusieursBoutons ? 0 : 180, flex: plusieursBoutons ? '1 1 0' : 'none', maxWidth: plusieursBoutons ? 150 : 'none', height: 40, padding: plusieursBoutons ? '0 4px' : '0 22px', borderRadius: 22, display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1, fontFamily: isAr ? 'Amiri, serif' : '-apple-system, Inter, sans-serif', fontSize: isAr ? 18 : 14, fontWeight: 600, letterSpacing: isAr ? 0 : '0.02em', cursor: 'pointer', WebkitTapHighlightColor: 'transparent', textShadow: 'none' }, memo ? { color: '#2A1B0C', border: '1px solid #F3D9AE', background: 'linear-gradient(180deg,#E3C29B,#C8976A 48%,#A9733F)' } : { color: '#E7BC7E', border: '1px solid #A2713B', background: '#17130F' })
   }, memo ? motMemo.non : motMemo.oui), tradDispo && /*#__PURE__*/React.createElement("button", {
     type: 'button',
     'data-alae': 'traduction',
     onClick: () => ouvrirTrad('trad'),
     style: { flex: '1 1 0', minWidth: 0, maxWidth: 150, height: 40, padding: '0 4px', borderRadius: 22, display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1, fontFamily: '-apple-system, Inter, sans-serif', fontSize: 14, fontWeight: 600, letterSpacing: '0.02em', cursor: 'pointer', WebkitTapHighlightColor: 'transparent', textShadow: 'none', color: '#E7BC7E', border: '1px solid #A2713B', background: '#17130F' }
-  }, 'Traduction'), tafDispo && /*#__PURE__*/React.createElement("button", {
+  }, TR ? TR[3] : 'Traduction'), tafDispo && /*#__PURE__*/React.createElement("button", {
     type: 'button',
     'data-alae': 'tafsir',
     onClick: () => ouvrirTrad('taf'),
