@@ -10923,7 +10923,7 @@ function SurahReader({
     const im = new Image();
     const DUR = window.ALAE_TURN_DUR || 1000;
     const W = bw, H = bh;
-    const drawPage = alpha => { ctx.globalAlpha = 1; ctx.fillStyle = '#F6E9CF'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = alpha; ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(im, 6, 6, W - 12, H - 12); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; };
+    const drawPage = alpha => { ctx.globalAlpha = 1; ctx.fillStyle = '#FDF9F0'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = alpha; ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(im, 6, 6, W - 12, H - 12); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; };
     const half = (mx, my, nx, ny, sign) => { const tx = -ny, ty = nx, L = 4000; ctx.beginPath(); ctx.moveTo(mx + tx * L, my + ty * L); ctx.lineTo(mx - tx * L, my - ty * L); ctx.lineTo(mx - tx * L + sign * nx * L, my - ty * L + sign * ny * L); ctx.lineTo(mx + tx * L + sign * nx * L, my + ty * L + sign * ny * L); ctx.closePath(); };
     const draw = e => {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
@@ -10941,7 +10941,7 @@ function SurahReader({
       ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
       ctx.transform(1 - 2 * nx * nx, -2 * nx * ny, -2 * nx * ny, 1 - 2 * ny * ny, 2 * k * nx, 2 * k * ny);
       ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip(); half(mx, my, nx, ny, -1); ctx.clip();
-      ctx.fillStyle = '#EFE1C4'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 0.42; ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(im, 6, 6, W - 12, H - 12); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+      ctx.fillStyle = '#F6F0E4'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 0.42; ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(im, 6, 6, W - 12, H - 12); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
       const Lg = Math.min(260, d * 1.4 + 60);
       g = ctx.createLinearGradient(mx, my, mx - nx * Lg, my - ny * Lg);
       g.addColorStop(0, 'rgba(255,244,218,0.55)'); g.addColorStop(0.10, 'rgba(255,244,220,0.28)'); g.addColorStop(0.22, 'rgba(40,24,8,0.10)'); g.addColorStop(1, 'rgba(40,24,8,0.30)');
@@ -11148,9 +11148,18 @@ function SurahReader({
       });
     }));
   })() : null;
-  const tradDispo = lang === 'fr' && SUR.n >= 1 && SUR.n <= 114;
+  /* 13/12 : traductions QuranEnc aussi en anglais (Rowwad), turc (Rowwad) et indonesien (Ministere des Affaires religieuses) (ALAE) */
+  const TRADS = {
+    fr: ['ALAE_TRAD_FR', 'trad-fr-rashid.js', ['Traduction française : Rachid Maach', 'Éditeur : The Association for Multi-lingual islamic Content', 'Source : QuranEnc.com · version 1.0.3'], 'Traduction'],
+    en: ['ALAE_TRAD_EN', 'trad-en-rwwad.js', ['English translation: Rowwad Translation Center', 'Source: QuranEnc.com · version 1.0.22'], 'Translation'],
+    tur: ['ALAE_TRAD_TR', 'trad-tr-rwwad.js', ['Türkçe meal: Rowwad Translation Center', 'Kaynak: QuranEnc.com · sürüm 1.0.4'], 'Meal'],
+    ind: ['ALAE_TRAD_ID', 'trad-id-affairs.js', ['Terjemahan: Kementerian Agama Republik Indonesia', 'Sumber: QuranEnc.com · versi 1.0.1'], 'Terjemahan']
+  };
+  const TR = TRADS[lang];
+  const tradDispo = !!TR && SUR.n >= 1 && SUR.n <= 114;
+  const plusieursBoutons = tradDispo || ((lang === 'fr' || lang === 'ar') && SUR.n >= 1 && SUR.n <= 114);
   const tafDispo = (lang === 'fr' || lang === 'ar') && SUR.n >= 1 && SUR.n <= 114;
-  const sourceTexte = quoi => quoi === 'trad' ? ['ALAE_TRAD_FR', 'trad-fr-rashid.js'] : lang === 'ar' ? ['ALAE_TAFSIR_AR', 'tafsir-ar-mukhtasar.js'] : ['ALAE_TAFSIR_FR', 'tafsir-fr-mukhtasar.js'];
+  const sourceTexte = quoi => quoi === 'trad' ? (TR || TRADS.fr).slice(0, 2) : lang === 'ar' ? ['ALAE_TAFSIR_AR', 'tafsir-ar-mukhtasar.js'] : ['ALAE_TAFSIR_FR', 'tafsir-fr-mukhtasar.js'];
   const ouvrirTrad = quoi => {
     haptic('soft'); setTrad(quoi); setTradErreur(false);
     const nomF = sourceTexte(quoi);
@@ -11174,25 +11183,25 @@ function SurahReader({
     const versets = brut && (taf ? brut.map(t => [t, '']) : brut);
     const infos = () => rtl ? ['المختصر في تفسير القرآن الكريم', 'صادر عن مركز تفسير للدراسات القرآنية', 'المصدر: QuranEnc.com · الإصدار 1.0.0']
       : taf ? ['La traduction en français du Résumé de l’Exégèse du noble Coran', 'Publié par le Centre d’Exégèse pour les Études Coraniques', 'Source : QuranEnc.com · version 1.0.0']
-      : ['Traduction française : Rachid Maach', 'Éditeur : The Association for Multi-lingual islamic Content', 'Source : QuranEnc.com · version 1.0.3'];
+      : (TR || TRADS.fr)[2];
     const gris = '#A89582', or = '#E8C39A';
     const info = { color: gris, fontSize: 11.5, lineHeight: 1.45, marginTop: 4 };
     return h('div', { key: 'trad', 'data-alae': 'trad', onClick: () => setTrad(null), style: { position: 'absolute', inset: 0, zIndex: 300, background: 'rgba(0,0,0,.55)', direction: rtl ? 'rtl' : 'ltr', textAlign: rtl ? 'right' : 'left', fontFamily: rtl ? 'Amiri, serif' : '-apple-system, Inter, sans-serif' } },
-      h('div', { onClick: e => e.stopPropagation(), style: { position: 'absolute', left: 0, right: 0, bottom: 0, top: 'calc(env(safe-area-inset-top) + 56px)', background: '#14110E', borderTop: '1.5px solid #C8976A', borderRadius: '24px 24px 0 0', display: 'flex', flexDirection: 'column', overflow: 'hidden' } },
+      h('div', { onClick: e => e.stopPropagation(), style: { position: 'absolute', left: 0, right: 0, bottom: 0, top: 'calc(env(safe-area-inset-top) + 56px)', /* 13/12 : soie Istabraq lumineuse (choix d'ALAE) */ background: 'linear-gradient(180deg,rgba(8,10,22,.50),rgba(8,10,22,.66)),url(' + (window.ALAE_PLAT ? '' : 'assets/') + 'silk-istabraq.jpg) center/cover', backgroundColor: '#14110E', borderTop: '1.5px solid #C8976A', borderRadius: '24px 24px 0 0', display: 'flex', flexDirection: 'column', overflow: 'hidden' } },
         h('div', { style: { display: 'flex', gap: 10, alignItems: 'center', paddingTop: 14, paddingBottom: 14, paddingInlineStart: 20, paddingInlineEnd: 14, borderBottom: '1.5px solid #C8976A', flexShrink: 0 } },
           h('div', { style: { flex: 1, minWidth: 0 } },
-            h('div', { style: { color: or, fontSize: 18, fontWeight: 700 } }, rtl ? 'التفسير · ' + (SUR.ar || '') : (taf ? 'Tafsir · ' : 'Traduction · ') + (SUR.file || SUR.folder || ''))),
+            h('div', { style: { color: or, fontSize: 18, fontWeight: 700 } }, rtl ? 'التفسير · ' + (SUR.ar || '') : (taf ? 'Tafsir · ' : (TR || TRADS.fr)[3] + ' · ') + (SUR.file || SUR.folder || ''))),
           h('button', { type: 'button', 'data-alae': 'trad-taille', 'aria-label': 'Taille du texte', onClick: tailleSuivante, style: Object.assign({ direction: 'ltr', fontFamily: '-apple-system, Inter, sans-serif', width: 48, height: 36, borderRadius: 18, padding: 0, flexShrink: 0, fontWeight: 700, cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }, tradTaille ? { color: '#2A1B0C', border: '1.5px solid #F3D9AE', background: 'linear-gradient(180deg,#E3C29B,#C8976A 48%,#A9733F)' } : { color: or, border: '1.5px solid #C8976A', background: 'transparent' }) },
             h('span', { style: { fontSize: 19 } }, 'T'), h('span', { style: { fontSize: 14 } }, 't')),
           h('button', { type: 'button', 'data-alae': 'trad-fermer', 'aria-label': 'Fermer', onClick: () => { haptic('soft'); setTrad(null); }, style: { width: 36, height: 36, padding: 0, flexShrink: 0, border: 'none', background: 'transparent', color: or, fontSize: 24, cursor: 'pointer' } }, '×')),
         h('div', { 'data-alae': 'trad-liste', style: { marginTop: 4, WebkitMaskImage: 'linear-gradient(to bottom, transparent 0, #000 26px)', maskImage: 'linear-gradient(to bottom, transparent 0, #000 26px)', flex: 1, minHeight: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', padding: '26px 20px calc(24px + env(safe-area-inset-bottom))', userSelect: 'text', WebkitUserSelect: 'text' } },
-          !versets ? h('div', { style: { color: gris, padding: '28px 0', textAlign: 'center', fontSize: 14 } }, tradErreur ? (rtl ? 'تعذّر تحميل التفسير.' : taf ? 'Le tafsir n’a pas pu être chargé.' : 'La traduction n’a pas pu être chargée.') : (rtl ? 'جارٍ التحميل…' : 'Chargement…'))
+          !versets ? h('div', { style: { color: gris, padding: '28px 0', textAlign: 'center', fontSize: 14 } }, tradErreur ? (rtl ? 'تعذّر تحميل التفسير.' : taf ? 'Le tafsir n’a pas pu être chargé.' : ({ en: 'The translation could not be loaded.', tur: 'Meal yüklenemedi.', ind: 'Terjemahan tidak dapat dimuat.' }[lang] || 'La traduction n’a pas pu être chargée.')) : (rtl ? 'جارٍ التحميل…' : ({ en: 'Loading…', tur: 'Yükleniyor…', ind: 'Memuat…' }[lang] || 'Chargement…')))
           /* traducteur, source et version : une seule fois, tout en bas d'Al-Fatiha (demande du 01/12) */
           : [versets.map((v, i) => h('div', { key: i, 'data-alae': 'verset', style: { padding: '13px 0', borderBottom: '1px solid rgba(255,255,255,.07)' } },
               h('div', { style: { display: 'flex', gap: 12 } },
                 h('div', { style: { flex: '0 0 auto', minWidth: 26, height: 26, borderRadius: 13, border: '1px solid #C8976A', color: or, fontSize: 12, fontFamily: '-apple-system, Inter, sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 2px' } }, i + 1),
-                h('div', { 'data-alae': 'verset-texte', style: { flex: 1, minWidth: 0, color: '#F3EBE0', fontSize: (rtl ? 19 : 16.5) * k, lineHeight: rtl ? 1.85 : 1.55, whiteSpace: 'pre-wrap', overflowWrap: 'break-word' } }, v[0])),
-              v[1] ? h('div', { 'data-alae': 'verset-notes', style: { margin: '8px 0 0 38px', color: gris, fontSize: 12 * k, lineHeight: 1.55, whiteSpace: 'pre-wrap', overflowWrap: 'break-word' } }, v[1]) : null)),
+                h('div', { 'data-alae': 'verset-texte', style: { flex: 1, minWidth: 0, color: '#F3EBE0', textShadow: '0 1px 3px rgba(0,0,0,.85)', fontSize: (rtl ? 19 : 16.5) * k, lineHeight: rtl ? 1.85 : 1.55, whiteSpace: 'pre-wrap', overflowWrap: 'break-word' } }, v[0])),
+              v[1] ? h('div', { 'data-alae': 'verset-notes', style: { margin: '8px 0 0 38px', color: '#DCCDB9', textShadow: '0 1px 2px rgba(0,0,0,.95), 0 0 6px rgba(0,0,0,.7)', fontSize: 12 * k, lineHeight: 1.55, whiteSpace: 'pre-wrap', overflowWrap: 'break-word' } }, v[1]) : null)),
             SUR.n === 1 ? h('div', { key: 'meta', 'data-alae': 'trad-infos', style: Object.assign({}, info, { fontSize: rtl ? 14 : 11.5, lineHeight: rtl ? 1.7 : 1.45, marginTop: 0, padding: '18px 0 4px', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }) },
               infos().join('\n')) : null])));
   })() : null;
@@ -11465,7 +11474,7 @@ function SurahReader({
       borderRadius: zoom ? 0 : 12,
       overflow: 'hidden',
       padding: 6,
-      background: '#F6E9CF', /* 04/12 : papier creme demande par ALAE (avant : blanc). */
+      background: '#FDF9F0', /* 13/12 : papier presque blanc (choix 3 d'ALAE ; avant : creme #F6E9CF). */
       border: '1px solid rgba(220,220,220,0.8)',
       boxShadow: zoom ? 'none' : '0 0 0 1px rgba(232,200,140,0.4), 0 18px 52px rgba(0,0,0,0.72)',
       animation: turnedRef.current === page ? 'none' : loaded && !zoom ? (dir > 0 ? 'mushNext' : 'mushPrev') + ' 0.4s cubic-bezier(.2,.7,.2,1)' : 'none',
@@ -11507,7 +11516,7 @@ function SurahReader({
     const E = React.createElement, fwd = turn.to > turn.from, fill = { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, pointerEvents: 'none' };
     const oldSrc = cands(turn.from)[Math.min(goodVary.current, cands(turn.from).length - 1)];
     return [
-      fwd ? null : E("div", { key: 'old' + turn.id, style: Object.assign({}, fill, { background: '#F6E9CF', padding: 6, boxSizing: 'border-box' }) }, E("img", { src: oldSrc, alt: '', style: { display: 'block', width: '100%', height: '100%', borderRadius: 6, mixBlendMode: 'multiply' } })),
+      fwd ? null : E("div", { key: 'old' + turn.id, style: Object.assign({}, fill, { background: '#FDF9F0', padding: 6, boxSizing: 'border-box' }) }, E("img", { src: oldSrc, alt: '', style: { display: 'block', width: '100%', height: '100%', borderRadius: 6, mixBlendMode: 'multiply' } })),
       window.ALAE_TURN_FX === 'sans-reflet' ? null : E("div", { key: 'sw' + turn.id, style: Object.assign({}, fill, { zIndex: 3, mixBlendMode: 'screen', backgroundImage: 'linear-gradient(100deg, rgba(255,222,150,0) 30%, rgba(255,226,160,0.6) 50%, rgba(255,222,150,0) 70%)', animation: (fwd ? 'alaeSweepF' : 'alaeSweepB') + ' 0.95s cubic-bezier(.3,.1,.3,1) 0.04s both' }) })
     ];
   })()), !zoom && /*#__PURE__*/React.createElement("div", {
@@ -11529,19 +11538,19 @@ function SurahReader({
       width: '22%'
     }
   })), (memoDispo || tradDispo || tafDispo) && /*#__PURE__*/React.createElement("div", {
-    style: { display: 'flex', justifyContent: 'center', gap: tradDispo ? 8 : 10, padding: tafDispo ? '0 12px' : 0, flexShrink: 0 }
+    style: { display: 'flex', justifyContent: 'center', gap: tradDispo ? 8 : 10, padding: plusieursBoutons ? '0 12px' : 0, flexShrink: 0 }
   }, memoDispo && /*#__PURE__*/React.createElement("button", {
     type: 'button',
     'data-alae': 'memoriser',
     'aria-pressed': memo,
     onClick: () => { haptic('soft'); setZoom(false); setTurn(null); setCadre(null); setVues({ page: page, l: {} }); setMemo(m => !m); },
-    style: Object.assign({ minWidth: tafDispo ? 0 : 180, flex: tafDispo ? '1 1 0' : 'none', maxWidth: tafDispo ? 150 : 'none', height: 40, padding: tafDispo ? '0 4px' : '0 22px', borderRadius: 22, display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1, fontFamily: isAr ? 'Amiri, serif' : '-apple-system, Inter, sans-serif', fontSize: isAr ? 18 : 14, fontWeight: 600, letterSpacing: isAr ? 0 : '0.02em', cursor: 'pointer', WebkitTapHighlightColor: 'transparent', textShadow: 'none' }, memo ? { color: '#2A1B0C', border: '1px solid #F3D9AE', background: 'linear-gradient(180deg,#E3C29B,#C8976A 48%,#A9733F)' } : { color: '#E7BC7E', border: '1px solid #A2713B', background: '#17130F' })
+    style: Object.assign({ minWidth: plusieursBoutons ? 0 : 180, flex: plusieursBoutons ? '1 1 0' : 'none', maxWidth: plusieursBoutons ? 150 : 'none', height: 40, padding: plusieursBoutons ? '0 4px' : '0 22px', borderRadius: 22, display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1, fontFamily: isAr ? 'Amiri, serif' : '-apple-system, Inter, sans-serif', fontSize: isAr ? 18 : 14, fontWeight: 600, letterSpacing: isAr ? 0 : '0.02em', cursor: 'pointer', WebkitTapHighlightColor: 'transparent', textShadow: 'none' }, memo ? { color: '#2A1B0C', border: '1px solid #F3D9AE', background: 'linear-gradient(180deg,#E3C29B,#C8976A 48%,#A9733F)' } : { color: '#E7BC7E', border: '1px solid #A2713B', background: '#17130F' })
   }, memo ? motMemo.non : motMemo.oui), tradDispo && /*#__PURE__*/React.createElement("button", {
     type: 'button',
     'data-alae': 'traduction',
     onClick: () => ouvrirTrad('trad'),
     style: { flex: '1 1 0', minWidth: 0, maxWidth: 150, height: 40, padding: '0 4px', borderRadius: 22, display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1, fontFamily: '-apple-system, Inter, sans-serif', fontSize: 14, fontWeight: 600, letterSpacing: '0.02em', cursor: 'pointer', WebkitTapHighlightColor: 'transparent', textShadow: 'none', color: '#E7BC7E', border: '1px solid #A2713B', background: '#17130F' }
-  }, 'Traduction'), tafDispo && /*#__PURE__*/React.createElement("button", {
+  }, TR ? TR[3] : 'Traduction'), tafDispo && /*#__PURE__*/React.createElement("button", {
     type: 'button',
     'data-alae': 'tafsir',
     onClick: () => ouvrirTrad('taf'),
