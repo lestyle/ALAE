@@ -10923,7 +10923,7 @@ function SurahReader({
     const im = new Image();
     const DUR = window.ALAE_TURN_DUR || 1000;
     const W = bw, H = bh;
-    const drawPage = alpha => { ctx.globalAlpha = 1; ctx.fillStyle = '#F6E9CF'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = alpha; ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(im, 6, 6, W - 12, H - 12); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; };
+    const drawPage = alpha => { ctx.globalAlpha = 1; ctx.fillStyle = '#FDF9F0'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = alpha; ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(im, 6, 6, W - 12, H - 12); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; };
     const half = (mx, my, nx, ny, sign) => { const tx = -ny, ty = nx, L = 4000; ctx.beginPath(); ctx.moveTo(mx + tx * L, my + ty * L); ctx.lineTo(mx - tx * L, my - ty * L); ctx.lineTo(mx - tx * L + sign * nx * L, my - ty * L + sign * ny * L); ctx.lineTo(mx + tx * L + sign * nx * L, my + ty * L + sign * ny * L); ctx.closePath(); };
     const draw = e => {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
@@ -10941,7 +10941,7 @@ function SurahReader({
       ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
       ctx.transform(1 - 2 * nx * nx, -2 * nx * ny, -2 * nx * ny, 1 - 2 * ny * ny, 2 * k * nx, 2 * k * ny);
       ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip(); half(mx, my, nx, ny, -1); ctx.clip();
-      ctx.fillStyle = '#EFE1C4'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 0.42; ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(im, 6, 6, W - 12, H - 12); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+      ctx.fillStyle = '#F6F0E4'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 0.42; ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(im, 6, 6, W - 12, H - 12); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
       const Lg = Math.min(260, d * 1.4 + 60);
       g = ctx.createLinearGradient(mx, my, mx - nx * Lg, my - ny * Lg);
       g.addColorStop(0, 'rgba(255,244,218,0.55)'); g.addColorStop(0.10, 'rgba(255,244,220,0.28)'); g.addColorStop(0.22, 'rgba(40,24,8,0.10)'); g.addColorStop(1, 'rgba(40,24,8,0.30)');
@@ -11474,7 +11474,7 @@ function SurahReader({
       borderRadius: zoom ? 0 : 12,
       overflow: 'hidden',
       padding: 6,
-      background: '#F6E9CF', /* 04/12 : papier creme demande par ALAE (avant : blanc). */
+      background: '#FDF9F0', /* 13/12 : papier presque blanc (choix 3 d'ALAE ; avant : creme #F6E9CF). */
       border: '1px solid rgba(220,220,220,0.8)',
       boxShadow: zoom ? 'none' : '0 0 0 1px rgba(232,200,140,0.4), 0 18px 52px rgba(0,0,0,0.72)',
       animation: turnedRef.current === page ? 'none' : loaded && !zoom ? (dir > 0 ? 'mushNext' : 'mushPrev') + ' 0.4s cubic-bezier(.2,.7,.2,1)' : 'none',
@@ -11516,7 +11516,7 @@ function SurahReader({
     const E = React.createElement, fwd = turn.to > turn.from, fill = { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, pointerEvents: 'none' };
     const oldSrc = cands(turn.from)[Math.min(goodVary.current, cands(turn.from).length - 1)];
     return [
-      fwd ? null : E("div", { key: 'old' + turn.id, style: Object.assign({}, fill, { background: '#F6E9CF', padding: 6, boxSizing: 'border-box' }) }, E("img", { src: oldSrc, alt: '', style: { display: 'block', width: '100%', height: '100%', borderRadius: 6, mixBlendMode: 'multiply' } })),
+      fwd ? null : E("div", { key: 'old' + turn.id, style: Object.assign({}, fill, { background: '#FDF9F0', padding: 6, boxSizing: 'border-box' }) }, E("img", { src: oldSrc, alt: '', style: { display: 'block', width: '100%', height: '100%', borderRadius: 6, mixBlendMode: 'multiply' } })),
       window.ALAE_TURN_FX === 'sans-reflet' ? null : E("div", { key: 'sw' + turn.id, style: Object.assign({}, fill, { zIndex: 3, mixBlendMode: 'screen', backgroundImage: 'linear-gradient(100deg, rgba(255,222,150,0) 30%, rgba(255,226,160,0.6) 50%, rgba(255,222,150,0) 70%)', animation: (fwd ? 'alaeSweepF' : 'alaeSweepB') + ' 0.95s cubic-bezier(.3,.1,.3,1) 0.04s both' }) })
     ];
   })()), !zoom && /*#__PURE__*/React.createElement("div", {
