@@ -13240,7 +13240,7 @@ function QiblaScreen({
           `), /*#__PURE__*/React.createElement("div", {
     style: {
       fontFamily: '"QPCV4Tajweed","QPC","Amiri Quran","Amiri",serif',
-      fontSize: 40,
+      fontSize: 50,
       fontWeight: 400,
       background: T.titreOr,
       WebkitBackgroundClip: 'text',
@@ -13254,7 +13254,7 @@ function QiblaScreen({
   }, I18N.title), /*#__PURE__*/React.createElement("div", {
     style: {
       fontFamily: 'Amiri, serif',
-      fontSize: 16,
+      fontSize: 20,
       fontWeight: 700,
       color: '#F8EFDC',
       marginTop: 8,
@@ -13287,7 +13287,8 @@ function QiblaScreen({
       display: 'flex',
       flexDirection: 'column',
       alignItems: 'center',
-      justifyContent: 'center',
+      justifyContent: 'flex-start',
+      paddingTop: 30,
       gap: 24
     }
   }, /*#__PURE__*/React.createElement(CompassOr, {
@@ -13914,7 +13915,7 @@ function CompassOr({ qibla, isAligned, distance, lang }) {
     const ecartQ = d => Math.abs(((d - qibla) % 360 + 540) % 360 - 180);
     A('<svg viewBox="-184 -184 368 368" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" style="overflow:visible">');
     A('<defs><linearGradient id="qor" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6E4210"/><stop offset=".22" stop-color="#E9B45C"/><stop offset=".4" stop-color="#FFF0C4"/><stop offset=".55" stop-color="#B97A2C"/><stop offset=".75" stop-color="#FFE3A2"/><stop offset="1" stop-color="#6B400F"/></linearGradient>'
-      + '<radialGradient id="qface" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#2B1F0E"/><stop offset=".55" stop-color="#120D07"/><stop offset="1" stop-color="#050403"/></radialGradient>'
+      + '<radialGradient id="qface" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#2B1F0E" stop-opacity=".35"/><stop offset=".55" stop-color="#120D07" stop-opacity=".35"/><stop offset="1" stop-color="#050403" stop-opacity=".35"/></radialGradient><radialGradient id="qin" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#120D07" stop-opacity=".2"/><stop offset="1" stop-color="#120D07" stop-opacity=".2"/></radialGradient>'
       + '<radialGradient id="qhub" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#FFF6DA"/><stop offset=".45" stop-color="#E2A852"/><stop offset="1" stop-color="#6E4210"/></radialGradient>'
       + '<filter id="qflou" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9"/></filter>'
       + '<filter id="qglow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'
@@ -13925,10 +13926,10 @@ function CompassOr({ qibla, isAligned, distance, lang }) {
     A('<g opacity=".7"><circle r="178.5" fill="none" stroke="#E8C88C" stroke-width="1.2" stroke-dasharray="38 22 6 22 60 300"/><animateTransform attributeName="transform" type="rotate" from="360" to="0" dur="24s" repeatCount="indefinite"/></g>');
     for (let k = 0; k < 8; k++) { const a = rad(k * 45 + 22.5); A('<circle cx="' + f(Math.sin(a) * 174) + '" cy="' + f(-Math.cos(a) * 174) + '" r="2.1" fill="#7CF0A8" filter="url(#qglow)"><animate attributeName="opacity" values=".15;1;.15" dur="2.4s" begin="' + (k * 0.3).toFixed(1) + 's" repeatCount="indefinite"/></circle>'); }
     /* grand cercle en or et son reflet */
-    A('<circle r="166" fill="none" stroke="url(#qor)" stroke-width="7" filter="url(#qglow)"/>');
-    A('<g filter="url(#qglow2)"><circle r="166" fill="none" stroke="#FFFBEA" stroke-width="5" stroke-dasharray="90 953" stroke-linecap="round"/><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="3.6s" repeatCount="indefinite"/></g>');
-    A('<circle r="166" fill="none" stroke="#FFE7A8" stroke-width="10" stroke-opacity="0"><animate attributeName="stroke-opacity" values="0;.35;0" dur="2.2s" repeatCount="indefinite"/></circle>');
-    A('<circle r="158" fill="url(#qface)" stroke="#000" stroke-width="2"/><circle r="156" fill="none" stroke="#E8C88C" stroke-opacity=".55" stroke-width=".8"/>');
+    A('<circle r="166" fill="none" stroke="url(#qor)" stroke-width="3.5" filter="url(#qglow)"/>');
+    A('<g filter="url(#qglow2)"><circle r="166" fill="none" stroke="#FFFBEA" stroke-width="2.5" stroke-dasharray="90 953" stroke-linecap="round"/><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="3.6s" repeatCount="indefinite"/></g>');
+    A('<circle r="166" fill="none" stroke="#FFE7A8" stroke-width="5" stroke-opacity="0"><animate attributeName="stroke-opacity" values="0;.35;0" dur="2.2s" repeatCount="indefinite"/></circle>');
+    A('<path d="M0,-158A158,158 0 1,1 0,158A158,158 0 1,1 0,-158ZM0,-114A114,114 0 1,0 0,114A114,114 0 1,0 0,-114Z" fill="url(#qface)" fill-rule="evenodd"/><circle r="114" fill="url(#qin)"/><circle r="158" fill="none" stroke="#000" stroke-width="2"/><circle r="156" fill="none" stroke="#E8C88C" stroke-opacity=".55" stroke-width=".8"/>');
     /* carte qui tourne avec le telephone */
     A('<g data-q="carte">');
     const traits = (couleur, epais) => { for (let d = 0; d < 360; d += 2) { const L = d % 30 === 0 ? 14 : d % 10 === 0 ? 9 : 5, a = rad(d), r1 = 154; A('<line x1="' + f(Math.sin(a) * r1) + '" y1="' + f(-Math.cos(a) * r1) + '" x2="' + f(Math.sin(a) * (r1 - L)) + '" y2="' + f(-Math.cos(a) * (r1 - L)) + '" stroke="' + couleur + '" stroke-opacity="' + (epais ? 1 : d % 10 === 0 ? 1 : .55) + '" stroke-width="' + (epais ? (d % 10 === 0 ? 1.9 : 1.1) : d % 30 === 0 ? 1.6 : d % 10 === 0 ? 1 : .6) + '"/>'); } };
