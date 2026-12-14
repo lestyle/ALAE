@@ -13,13 +13,13 @@ css='''
 .vol .alaeVol{display:flex;width:22px;height:22px;color:#E8C873;filter:drop-shadow(0 0 4px rgba(232,200,115,.35));cursor:pointer}
 .vol .alaeVol svg{width:100%;height:100%}
 .vol .alaeVol .o1,.vol .alaeVol .o2{transition:opacity .25s}
-.alaeChapelet{position:relative;display:flex;align-items:center;gap:5px;padding:6px 4px;cursor:pointer;touch-action:none}
+.alaeChapelet{position:relative;display:flex;align-items:center;gap:9px;padding:6px 4px;cursor:pointer;touch-action:none}
 .alaeChapelet::before{content:'';position:absolute;left:0;right:0;top:50%;height:1px;background:linear-gradient(90deg,rgba(201,169,97,.15),#C9A961 15%,#E8C873 50%,#C9A961 85%,rgba(201,169,97,.15));transform:translateY(-.5px)}
 .alaeChapelet i{position:relative;display:block;width:13px;height:13px;border-radius:50%;background-size:cover;background-position:center;
  box-shadow:0 1px 2px rgba(0,0,0,.7);filter:brightness(.38) saturate(.6);transition:filter .25s,transform .25s,box-shadow .25s}
-.alaeChapelet i.on{filter:none}
+.alaeChapelet i.on{filter:none;transform:scale(1.32);box-shadow:0 0 7px rgba(232,200,115,.75),0 1px 2px rgba(0,0,0,.7)}
 .alaeChapelet i.cur{transform:scale(1.32);box-shadow:0 0 7px rgba(232,200,115,.75),0 1px 2px rgba(0,0,0,.7)}
-.alaeChapelet i:hover{transform:scale(1.2)}
+.alaeChapelet i:not(.on):hover{transform:scale(1.15)}
 </style>'''
 k=s.index('.play-btn{width:50px;height:50px}');j=s.index('</style>',k)
 s=s[:j]+css+s[j+len('</style>'):]
