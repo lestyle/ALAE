@@ -17768,7 +17768,7 @@ function AsmaScreen({
       fontStyle: 'normal',
       fontSize: 13.5,
       color: T.text,
-      marginTop: 4,
+      marginTop: L.title.indexOf('\n') >= 0 ? 16 : 4, /* 14/12 : en turc et indonesien le titre a 2 lignes, le verset ne passe plus dessus (ALAE) */
       direction: 'rtl',
       textShadow: '0 1px 2px rgba(0,0,0,0.6), 0 0 14px rgba(255,246,230,0.25)'
     }
