@@ -11,6 +11,7 @@ css='''
 .play-btn::before,.play-btn::after{display:none!important}
 .play-btn.joue{animation:none!important}
 .vol{gap:12px!important;position:relative;top:-8px}
+.player-logo{display:none!important}
 .vol input[type=range]{display:none!important}
 .vol .alaeVol{display:flex;width:22px;height:22px;color:#E8C873;filter:drop-shadow(0 0 4px rgba(232,200,115,.35));cursor:pointer}
 .vol .alaeVol svg{width:100%;height:100%}
