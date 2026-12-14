@@ -2013,6 +2013,8 @@ window.useTasbih = function useTasbih(target = 33, initial = 0, opts = {}) {
         if (window.alaeRecompense) setTimeout(window.alaeRecompense, 0);
         if (opts.eyesClosed && window.AlaeSpeak) window.AlaeSpeak('تَمَّ الوُصولُ لِلهَدَف. ' + next);
       } else {
+        /* 13/12 : Astaghfirullah — tous les 10 taps, la meme poussiere d'or sur tout l'ecran qu'a l'arrivee au but (ALAE). */
+        if (opts.dhikrId === 'istighfar' && next % 10 === 0 && window.alaeRecompense) setTimeout(window.alaeRecompense, 0);
         if (navigator.vibrate) try {
           navigator.vibrate(8);
         } catch {}
