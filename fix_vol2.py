@@ -13,13 +13,16 @@ css='''
 .vol .alaeVol{display:flex;width:22px;height:22px;color:#E8C873;filter:drop-shadow(0 0 4px rgba(232,200,115,.35));cursor:pointer}
 .vol .alaeVol svg{width:100%;height:100%}
 .vol .alaeVol .o1,.vol .alaeVol .o2{transition:opacity .25s}
-.alaeChapelet{position:relative;display:flex;align-items:center;gap:6px;padding:6px 4px;cursor:pointer;touch-action:none}
-.alaeChapelet::before{content:'';position:absolute;left:0;right:0;top:50%;height:1px;background:linear-gradient(90deg,rgba(201,169,97,.15),#C9A961 15%,#E8C873 50%,#C9A961 85%,rgba(201,169,97,.15));transform:translateY(-.5px)}
-.alaeChapelet i{position:relative;display:block;width:13px;height:13px;border-radius:50%;background-size:cover;background-position:center;
- box-shadow:0 1px 2px rgba(0,0,0,.7);filter:brightness(.38) saturate(.6);transition:filter .25s,transform .25s,box-shadow .25s}
-.alaeChapelet i.on{filter:none;box-shadow:0 0 8px rgba(232,200,115,.8),0 1px 2px rgba(0,0,0,.7)}
-.alaeChapelet i.cur{box-shadow:0 0 12px rgba(232,200,115,.9),0 1px 2px rgba(0,0,0,.7)}
-.alaeChapelet i:not(.on):hover{transform:scale(1.15)}
+.alaeChapelet{position:relative;display:flex;align-items:center;gap:0;padding:6px 4px;cursor:pointer;touch-action:none}
+.alaeChapelet i{position:relative;display:block;flex:none;border-radius:50%;background-size:cover;background-position:center;
+ box-shadow:inset 0 -2px 4px rgba(0,0,0,.55),0 1px 2px rgba(0,0,0,.6);filter:brightness(.34) saturate(.55);transition:filter .3s}
+.alaeChapelet i::after{content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;
+ background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.85) 0,rgba(255,255,255,.25) 12%,rgba(255,255,255,0) 30%),
+ radial-gradient(circle at 70% 82%,rgba(255,214,150,.35) 0,rgba(255,214,150,0) 35%);opacity:.25;transition:opacity .3s}
+.alaeChapelet i.on{filter:brightness(1.12) saturate(1.15) contrast(1.08)}
+.alaeChapelet i.on::after{opacity:1}
+.alaeChapelet b{display:block;flex:none;width:4px;height:6px;margin:0 1px;border-radius:2px;
+ background:linear-gradient(90deg,#7a5a1e,#f6dc8c 45%,#fff4c8 55%,#b8892e);box-shadow:0 1px 1px rgba(0,0,0,.6)}
 </style>'''
 k=s.index('.play-btn{width:50px;height:50px}');j=s.index('</style>',k)
 s=s[:j]+css+s[j+len('</style>'):]
@@ -32,7 +35,7 @@ assert s.count(a2)==1
 s=s.replace(a2,a2+'<span class="alaeChapelet" id="alaeChapelet" title="Volume"></span>')
 b="vol.addEventListener('input',e=>audio.volume=e.target.value/100);"
 assert s.count(b)==1
-js="(function(){var P="+json.dumps(PERLES)+";var N=P.length,ch=document.getElementById('alaeChapelet'),ic=document.getElementById('alaeVolIco'),av=80,beads=[];P.forEach(function(u,k){var e=document.createElement('i'),d=Math.round(9+k*(20-9)/(N-1));e.style.width=e.style.height=d+'px';e.style.backgroundImage='url('+u+')';ch.appendChild(e);beads.push(e);});function maj(){var v=+vol.value,n=Math.round(v/100*N);beads.forEach(function(e,i){e.classList.toggle('on',i<n);e.classList.toggle('cur',i===n-1);});ic.querySelector('.o1').style.opacity=v>0?1:.15;ic.querySelector('.o2').style.opacity=v>50?1:.15;}function regle(v){vol.value=Math.max(0,Math.min(100,v));audio.volume=vol.value/100;if(+vol.value>0)av=+vol.value;maj();}function depuis(x){var r=ch.getBoundingClientRect(),f=(x-r.left)/r.width;regle(Math.ceil(Math.max(0,Math.min(1,f))*N)/N*100);}var drag=false;ch.addEventListener('pointerdown',function(e){drag=true;try{ch.setPointerCapture(e.pointerId)}catch(_){}depuis(e.clientX);});ch.addEventListener('pointermove',function(e){if(drag)depuis(e.clientX);});ch.addEventListener('pointerup',function(){drag=false;});ch.addEventListener('pointercancel',function(){drag=false;});ic.addEventListener('click',function(){if(+vol.value>0){av=+vol.value;regle(0);}else regle(av||80);});maj();})();"
+js="(function(){var P="+json.dumps(PERLES)+";var N=P.length,ch=document.getElementById('alaeChapelet'),ic=document.getElementById('alaeVolIco'),av=80,beads=[];P.forEach(function(u,k){var e=document.createElement('i'),d=Math.round(9+k*(22-9)/(N-1));e.style.width=e.style.height=d+'px';e.style.backgroundImage='url('+u+')';if(k){var s=document.createElement('b');ch.appendChild(s);}ch.appendChild(e);beads.push(e);});function maj(){var v=+vol.value,n=Math.round(v/100*N);beads.forEach(function(e,i){e.classList.toggle('on',i<n);e.classList.toggle('cur',i===n-1);});ic.querySelector('.o1').style.opacity=v>0?1:.15;ic.querySelector('.o2').style.opacity=v>50?1:.15;}function regle(v){vol.value=Math.max(0,Math.min(100,v));audio.volume=vol.value/100;if(+vol.value>0)av=+vol.value;maj();}function depuis(x){var r=ch.getBoundingClientRect(),f=(x-r.left)/r.width;regle(Math.ceil(Math.max(0,Math.min(1,f))*N)/N*100);}var drag=false;ch.addEventListener('pointerdown',function(e){drag=true;try{ch.setPointerCapture(e.pointerId)}catch(_){}depuis(e.clientX);});ch.addEventListener('pointermove',function(e){if(drag)depuis(e.clientX);});ch.addEventListener('pointerup',function(){drag=false;});ch.addEventListener('pointercancel',function(){drag=false;});ic.addEventListener('click',function(){if(+vol.value>0){av=+vol.value;regle(0);}else regle(av||80);});maj();})();"
 s=s.replace(b,b+js)
 open(F,'w',encoding='utf-8').write(s)
 print('chapelet installe :',s.count('alaeChapelet'))
