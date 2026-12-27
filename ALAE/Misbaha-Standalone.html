@@ -9004,13 +9004,13 @@ Object.assign(window, {
     var nom = scenePour(o.dossier, o.page, o.total), racine = o.racine, carte = o.carte;
     if(!nom || !racine || !carte) return null;
     try { if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return null; } catch(e){}
-    var fini = false, raf = 0, attente = 0, c = null, scene = null, im = {};
+    var fini = false, raf = 0, attente = 0, c = null, c2 = null, scene = null, im = {};
     function stop(){
       if(fini) return; fini = true; cancelAnimationFrame(raf); clearTimeout(attente);
       try { if(scene && scene.stop) scene.stop(); } catch(e){}
-      try { if(c){ c.remove(); c.width = c.height = 0; } } catch(e){}
+      [c, c2].forEach(function(k){ try { if(k){ k.remove(); k.width = k.height = 0; } } catch(e){} });
       racine.classList.remove('bst-on');
-      for(var k in im) im[k].src = ''; im = {}; scene = null; c = null;      // iOS : on rend la memoire
+      for(var k in im) im[k].src = ''; im = {}; scene = null; c = c2 = null;      // iOS : on rend la memoire
     }
     var noms = Object.keys(IMAGES[nom]), reste = noms.length;
     attente = setTimeout(function(){
@@ -9036,9 +9036,13 @@ Object.assign(window, {
       c.style.cssText = 'position:absolute;left:0;top:' + Y0 + 'px;width:' + W + 'px;height:' + H + 'px;z-index:-1;pointer-events:none';
       var g = c.getContext('2d'); if(!g) return stop();
       g.imageSmoothingQuality = 'high';
-      try { scene = SCENES[nom](g, W, H, bas, dpr, im); } catch(e){ scene = null; }
+      var g2 = null;
+      if(nom === 'fourmis'){                       // le Hudhud se pose SUR un bouton : il est devant, mais ne gene pas le doigt
+        c2 = c.cloneNode(false); c2.style.zIndex = 6; g2 = c2.getContext('2d'); if(!g2) return stop(); g2.imageSmoothingQuality = 'high';
+      }
+      try { scene = SCENES[nom](g, W, H, bas, dpr, im, verres, g2); } catch(e){ scene = null; }
       if(!scene) return stop();
-      racine.insertBefore(c, racine.firstChild);
+      racine.insertBefore(c, racine.firstChild); if(c2) racine.insertBefore(c2, c);
       racine.classList.add('bst-on');
       var t = 0, avant = 0, lent = 0, nb = 0;
       (function boucle(now){
@@ -9049,6 +9053,7 @@ Object.assign(window, {
           if(nb > 10 && nb < 200 && lent > 12) return stop();                  // iPhone trop charge : on laisse la lecture tranquille
           t += Math.min(0.05, dt / 1000);
           g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H);
+          if(g2){ g2.setTransform(dpr, 0, 0, dpr, 0, 0); g2.globalAlpha = 1; g2.clearRect(0, 0, W, H); }
           try { scene.dessiner(t); } catch(e){ return stop(); }
           g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalAlpha = 0.42; g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000';
           verres.forEach(function(r){ var q = Math.min(r[2], r[3]) / 2; g.beginPath(); g.moveTo(r[0] + q, r[1]); g.arcTo(r[0] + r[2], r[1], r[0] + r[2], r[1] + r[3], q); g.arcTo(r[0] + r[2], r[1] + r[3], r[0], r[1] + r[3], q); g.arcTo(r[0], r[1] + r[3], r[0], r[1], q); g.arcTo(r[0], r[1], r[0] + r[2], r[1], q); g.fill(); });
@@ -9097,8 +9102,10 @@ Object.assign(window, {
   };
 
   // 27. An-Naml : les fourmis rentrent chez elles, en file ; puis le Hudhud arrive, se pose et repart
-  SCENES.fourmis = function(g, W, H, bas, dpr, im){
-    var ya = Math.min(H - 12, bas + 27), V = 31, F = [], i, PH = 58, xp = W*0.72, yh = Math.max(bas - 34, H - PH - 1), T0 = 12.6;     // le Hudhud se pose la ou les fourmis sont deja passees
+  SCENES.fourmis = function(g, W, H, bas, dpr, im, verres, g2){
+    var ya = Math.min(H - 12, bas + 27), V = 31, F = [], i, PH = 58, T0 = 11.5;
+    // perchoir : le haut du dernier bouton rond, un peu a droite pour ne rien cacher
+    var B = verres[verres.length - 1] || [W - 70, bas - 54, 54, 54], ray = B[3]/2, dec = ray*0.34, xp = B[0] + B[2]/2 + dec, yp = B[1] + ray - Math.sqrt(ray*ray - dec*dec);
     // le chemin : le noir du bas, puis le bord gauche, jusque sous la page
     var pts = [[W + 24, ya], [W*0.75, ya + 5], [W*0.5, ya - 5], [W*0.25, ya + 4], [34, ya - 1], [15, ya - 10], [8, ya - 28], [7.5, bas - 27], [9, bas - 70], [14, 24], [17, -18]], C = [0], X = [], Y = [], n = 260;
     var d = pts.map(function(p, k){ return k; }), px = pts.map(function(p){ return p[0]; }), py = pts.map(function(p){ return p[1]; });
@@ -9115,12 +9122,19 @@ Object.assign(window, {
         g.drawImage(im.fourmi, (Math.floor(s*0.42 + f.p) % 4 + 4) % 4 * 83, 0, 83, 96, -f.l/2, -f.l*0.58, f.l, f.l*96/83); g.restore();
       });
       var a = t - T0; if(a < 0 || a > 13.4) return;
-      var PL = PH*131/334, L = 80, vol = 1, x, y, xl = xp + 2, yl = yh + PH*0.40;
-      if(a < 3.4){ x = courbe([0,1.5,2.7,3.4], [-50, W*0.30, W*0.60, xl], a); y = courbe([0,1.5,2.7,3.4], [bas*0.30, bas*0.34, yl - 14, yl], a); }
-      else if(a < 9.2){ x = xl; y = yl; vol = 1 - ez((a - 3.4)/0.28) + ez((a - 8.95)/0.25); }
-      else { x = courbe([9.2,10.3,11.6,13.2], [xl, W*0.84, W*1.0, W + 60], a); y = courbe([9.2,10.3,11.6,13.2], [yl, bas + 4, bas*0.55, bas*0.10], a); }
-      if(vol < 1){ var tete = 0.03*Math.sin(a*2.2) + 0.05*ez(Math.sin(a*1.3)*3 - 2); g.save(); g.globalAlpha = 1 - vol; g.translate(xp, yh + PH); g.rotate(tete); g.drawImage(im.pose, -PL*0.45, -PH, PL, PH); g.restore(); }
-      if(vol > 0.01){ var w = Math.floor(a*20) % 18, f2 = w < 10 ? w : 18 - w; g.save(); g.globalAlpha = Math.min(1, vol); g.translate(x, y + 1.6*Math.sin(a*7)); g.rotate(a < 3.4 ? 0.05 : -0.18); g.drawImage(im.vol, f2*170, 0, 170, 156, -L*0.52, -L*0.44, L, L*156/170); g.restore(); }
+      var PL = PH*131/334, L = 80, vol = 1, x, y, xl = xp - 2, yl = yp - PH*0.22, bs = Math.min(H - 26, bas + 22);
+      if(a < 3.6){ x = courbe([0,1.5,2.7,3.6], [-50, W*0.32, W*0.66, xl], a); y = courbe([0,1.5,2.7,3.6], [bs - 4, bs, bas - 6, yl], a); }
+      else if(a < 9.4){ x = xl; y = yl; vol = 1 - ez((a - 3.6)/0.26) + ez((a - 9.18)/0.22); }
+      else { x = courbe([9.4,10.2,11.2,12.4], [xl, W*0.95, W + 20, W + 70], a); y = courbe([9.4,10.2,11.2,12.4], [yl, yl + 2, yl - 6, yl - 14], a); }
+      if(vol < 1){                                  // pose : les pattes sur le bord, la queue pend devant le bouton
+        var tete = 0.025*Math.sin(a*2.2) + 0.05*ez(Math.sin(a*1.3)*3 - 2);
+        g2.save(); g2.globalAlpha = 1 - vol; g2.translate(xp, yp); g2.rotate(tete);
+        g2.drawImage(im.pose, -PL*0.42, -PH*0.70, PL, PH);
+        g2.rotate(-tete); g2.strokeStyle = '#a08672'; g2.lineWidth = 0.7; g2.lineCap = 'round';
+        [-2.2, 1.6].forEach(function(k){ [-1.3, 0, 1.3].forEach(function(e){ g2.beginPath(); g2.moveTo(k, -1.6); g2.lineTo(k + e, 1.9); g2.stroke(); }); });
+        g2.restore();
+      }
+      if(vol > 0.01){ var w = Math.floor(a*20) % 18, f2 = w < 10 ? w : 18 - w; g2.save(); g2.globalAlpha = Math.min(1, vol); g2.translate(x, y + 1.6*Math.sin(a*7)); g2.rotate(a < 2 ? 0 : a < 3.6 ? -0.22*ez((a - 2)/0.8) : -0.08); g2.drawImage(im.vol, f2*170, 0, 170, 156, -L*0.52, -L*0.44, L, L*156/170); g2.restore(); }
     }};
   };
 
