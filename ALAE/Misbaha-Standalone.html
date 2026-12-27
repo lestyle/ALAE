@@ -8973,12 +8973,14 @@ Object.assign(window, {
 (function(){
   var SOURATES = {                       // dossier de la sourate : {page du verset : scene} ; 0 = derniere page
     'An-Nahl':                {8: 'abeilles'},      // 16:68
+    'An-Naml':                {2: 'fourmis'},       // 27:18-20, fourmis puis Hudhud
     'Al-Ankabut':             {6: 'araignee'},      // 29:41
     'As-Saffat':              {6: 'hout'},          // 37:142
     'Al-Qari-a-Le-fracas':    {0: 'papillons'},     // 101:4
     'Al-Fil-L-elephant-':     {0: 'elephants'}      // 105
   };
   var IMAGES = {
+    fourmis: {fourmi:'bst-fourmi.webp', vol:'bst-hudhud.webp', pose:'bst-hudhud-pose.webp'},
     papillons: {pap:'bst-papillon.webp'}, abeilles: {abeille:'bst-abeille.webp'},
     araignee: {marche:'bst-araMarche.webp', pose:'bst-araCache.webp'}, hout: {hout:'bst-hout.webp'},
     elephants: {royal:'bst-royal.webp', grand:'bst-elephant.webp', petit:'bst-petit.webp', oiseau:'bst-hirondelle.webp'}
@@ -9092,6 +9094,34 @@ Object.assign(window, {
       [-1, 1].forEach(function(s){ g.beginPath(); g.moveTo(s*3, 112 - YC); g.quadraticCurveTo(s*12, 78 - YC, s*34, 50 - YC); g.stroke(); });
       g.restore();
     }); }};
+  };
+
+  // 27. An-Naml : les fourmis rentrent chez elles, en file ; puis le Hudhud arrive, se pose et repart
+  SCENES.fourmis = function(g, W, H, bas, dpr, im){
+    var ya = Math.min(H - 12, bas + 27), V = 31, F = [], i, PH = 58, xp = W*0.72, yh = Math.max(bas - 34, H - PH - 1), T0 = 12.6;     // le Hudhud se pose la ou les fourmis sont deja passees
+    // le chemin : le noir du bas, puis le bord gauche, jusque sous la page
+    var pts = [[W + 24, ya], [W*0.75, ya + 5], [W*0.5, ya - 5], [W*0.25, ya + 4], [34, ya - 1], [15, ya - 10], [8, ya - 28], [7.5, bas - 27], [9, bas - 70], [14, 24], [17, -18]], C = [0], X = [], Y = [], n = 260;
+    var d = pts.map(function(p, k){ return k; }), px = pts.map(function(p){ return p[0]; }), py = pts.map(function(p){ return p[1]; });
+    for(i = 0; i <= n; i++){ X.push(courbe(d, px, i/n*(pts.length - 1))); Y.push(courbe(d, py, i/n*(pts.length - 1))); if(i) C.push(C[i-1] + Math.hypot(X[i] - X[i-1], Y[i] - Y[i-1])); }
+    function sur(s){ if(s <= 0) return [X[0] - s, Y[0]]; var a = 0, b = n; while(b - a > 1){ var m = (a + b) >> 1; if(C[m] > s) b = m; else a = m; } var u = Math.min(1, (s - C[a])/(C[b] - C[a] || 1)); return [X[a] + (X[b] - X[a])*u, Y[a] + (Y[b] - Y[a])*u]; }
+    for(i = 0; i < 15; i++) F.push({r:i*24 + 5*hasard(i + 2), l:12.5 + 3.5*hasard(i + 5), c:(hasard(i + 8) - 0.5)*5, p:6.28*hasard(i + 11), q:3 + 9*hasard(i + 14)});
+    var finF = (C[n] + 15*25 + 40)/V + 0.6;
+    function avance(f, t){ return V*t - f.r + 2.2*Math.sin(t*0.9 + f.p) - 2.2*Math.sin(f.p); }
+    return {fin:Math.max(finF, T0 + 14), dessiner:function(t){
+      F.forEach(function(f){
+        var s = avance(f, t), v = avance(f, t + 0.1) - avance(f, t - 0.1); if(s < -20 || s > C[n]) return;
+        var p = sur(s), q = sur(s + 3), an = Math.atan2(q[1] - p[1], q[0] - p[0]), k = f.c*Math.min(1, Math.max(0, (p[0] - 20)/40));
+        g.save(); g.translate(p[0] - Math.sin(an)*k, p[1] + Math.cos(an)*k); g.rotate(an + Math.PI/2 + 0.09*Math.sin(s*0.35 + f.p));
+        g.drawImage(im.fourmi, (Math.floor(s*0.42 + f.p) % 4 + 4) % 4 * 83, 0, 83, 96, -f.l/2, -f.l*0.58, f.l, f.l*96/83); g.restore();
+      });
+      var a = t - T0; if(a < 0 || a > 13.4) return;
+      var PL = PH*131/334, L = 80, vol = 1, x, y, xl = xp + 2, yl = yh + PH*0.40;
+      if(a < 3.4){ x = courbe([0,1.5,2.7,3.4], [-50, W*0.30, W*0.60, xl], a); y = courbe([0,1.5,2.7,3.4], [bas*0.30, bas*0.34, yl - 14, yl], a); }
+      else if(a < 9.2){ x = xl; y = yl; vol = 1 - ez((a - 3.4)/0.28) + ez((a - 8.95)/0.25); }
+      else { x = courbe([9.2,10.3,11.6,13.2], [xl, W*0.84, W*1.0, W + 60], a); y = courbe([9.2,10.3,11.6,13.2], [yl, bas + 4, bas*0.55, bas*0.10], a); }
+      if(vol < 1){ var tete = 0.03*Math.sin(a*2.2) + 0.05*ez(Math.sin(a*1.3)*3 - 2); g.save(); g.globalAlpha = 1 - vol; g.translate(xp, yh + PH); g.rotate(tete); g.drawImage(im.pose, -PL*0.45, -PH, PL, PH); g.restore(); }
+      if(vol > 0.01){ var w = Math.floor(a*20) % 18, f2 = w < 10 ? w : 18 - w; g.save(); g.globalAlpha = Math.min(1, vol); g.translate(x, y + 1.6*Math.sin(a*7)); g.rotate(a < 3.4 ? 0.05 : -0.18); g.drawImage(im.vol, f2*170, 0, 170, 156, -L*0.52, -L*0.44, L, L*156/170); g.restore(); }
+    }};
   };
 
   // 16. An-Nahl : les abeilles
