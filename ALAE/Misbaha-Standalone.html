@@ -9171,7 +9171,7 @@ Object.assign(window, {
       fil(XA, -4, t < 6.2 ? x : XA + 4, t < 6.2 ? y : Y - 2, 0, al);
       if(t >= 6.2) fil(XA + 4, Y - 2, t < 12.6 ? x : XB, t < 12.6 ? y : Y - 2, 5, al);
       if(t >= 11.4) fil(XB, -4, t < 12.6 ? XB : XB, -4 + (Y + 2)*ez((t - 11.4)/1.1), 0, al);
-      var i = marche ? Math.floor(t*10) % 5 : Math.floor(t*4.6) % 14;
+      var i = marche ? Math.floor(t*17) % 12 : Math.floor(t*7.5) % 18;
       g.save(); g.translate(x, y); g.rotate(bal*0.01);
       case_(g, marche ? im.marche : im.pose, i, 6, 320, 200, -CX, -CY, T); g.restore();
     }};
